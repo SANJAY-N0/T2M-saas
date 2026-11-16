@@ -22,6 +22,7 @@ const authRoutes = require('./routes/auth.routes');
 const orderRoutes = require('./routes/order.routes');
 const paymentRoutes = require('./routes/payment.routes');
 const menuRoutes = require('./routes/menu.routes');
+const ownerRoutes = require('./routes/owner.routes');
 
 const app = express();
 const server = http.createServer(app);
@@ -46,6 +47,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/menu', menuRoutes);
+app.use('/api/owner', ownerRoutes);
 
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {

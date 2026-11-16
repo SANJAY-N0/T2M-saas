@@ -7,6 +7,7 @@ import {
   RotateCcw, MapPin, Clock3,
 } from 'lucide-react';
 import { api, setToken, clearToken, getToken } from './api.js';
+import OwnerApp from './OwnerApp.jsx';
 
 const rupees = (paise) => `₹${(paise / 100).toFixed(2)}`;
 
@@ -448,7 +449,14 @@ export default function App() {
       {stage === 'splash' && <Splash key="splash" />}
       {stage === 'login' && <LoginScreen key="login" onLoggedIn={async (u) => { setUser(u); try { const d = await api.menu(1); setItems(d.items); } catch {} setStage('app'); }} />}
       {stage === 'app' && (
-        <motion.div key="app" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="shell">
+        <motion.div key="app" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+          {user?.role === 'owner' ? (
+            <OwnerApp user={user} onLogout={logout} />
+          ) : user?.role === 'admin' ? (
+            <div className="auth"><div className="auth-logo">🛠️</div><p className="muted">Admin dashboard arrives on Day 10.</p>
+              <button className="link" onClick={logout}>Logout</button></div>
+          ) : (
+          <div className="shell">
           {returnPaid ? (
             <PaidScreen tokenNo={returnPaid.tokenNo} orderId={returnPaid.orderId}
               onBack={() => setReturnPaid(null)} onLogout={logout} />
@@ -499,6 +507,7 @@ export default function App() {
               </nav>
             </>
           )}
+          </div>
         </motion.div>
       )}
     </AnimatePresence>
