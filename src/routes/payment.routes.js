@@ -64,6 +64,10 @@ router.post('/create', authRequired, async (req, res, next) => {
           customer_name: order.customer_name,
         },
         order_note: `TTM order #${orderId}`,
+        order_meta: {
+          // Where Cashfree redirects the student's browser after payment.
+          return_url: `${process.env.CLIENT_ORIGIN}/orders?paid=${orderId}`,
+        },
       }),
     });
     const cfBody = await cfRes.json();
@@ -172,6 +176,9 @@ router.post('/webhook', async (req, res) => {
 });
 
 // GET /api/payments/status/:orderId  (student polls while paying)
+// Backup verification path: webhooks can't reach localhost during dev, so the
+// poll also asks Cashfree's own API (server-to-server, with our secret key).
+// Still never trusts the browser — only Cashfree's authenticated answer.
 router.get('/status/:orderId', authRequired, async (req, res, next) => {
   try {
     const { rows } = await query(
@@ -179,7 +186,32 @@ router.get('/status/:orderId', authRequired, async (req, res, next) => {
       [req.params.orderId]
     );
     if (!rows[0]) return res.status(404).json({ error: 'order not found' });
-    res.json({ orderId: rows[0].id, paymentStatus: rows[0].payment_status });
+    const order = rows[0];
+
+    if (order.payment_status === 'PENDING' && order.cashfree_order_id) {
+      try {
+        const cfRes = await fetch(`${CF_BASE}/orders/${order.cashfree_order_id}`, {
+          headers: cfHeaders(),
+        });
+        if (cfRes.ok) {
+          const cf = await cfRes.json();
+          if (cf.order_status === 'PAID') {
+            await query(`UPDATE orders SET payment_status = 'PAID' WHERE id = $1`, [order.id]);
+            await query(
+              `UPDATE payments SET status = 'success' WHERE cf_order_id = $1`,
+              [order.cashfree_order_id]
+            );
+            order.payment_status = 'PAID';
+            const io = req.app.get('io');
+            io.to(`canteen:1`).emit('order:paid', { orderId: order.id });
+          }
+        }
+      } catch (e) {
+        console.error('[payments] CF status check failed:', e.message);
+      }
+    }
+
+    res.json({ orderId: order.id, paymentStatus: order.payment_status });
   } catch (err) {
     next(err);
   }

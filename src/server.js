@@ -21,6 +21,7 @@ const { Server } = require('socket.io');
 const authRoutes = require('./routes/auth.routes');
 const orderRoutes = require('./routes/order.routes');
 const paymentRoutes = require('./routes/payment.routes');
+const menuRoutes = require('./routes/menu.routes');
 
 const app = express();
 const server = http.createServer(app);
@@ -44,11 +45,7 @@ app.get('/health', (req, res) => res.json({ ok: true, ts: Date.now() }));
 app.use('/api/auth', authRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/payments', paymentRoutes);
-
-// Stub so the client team (Next.js side) can see the API shape today
-app.get('/api/menu/:canteenId', (req, res) =>
-  res.status(501).json({ error: 'Day 5: menu endpoints' })
-);
+app.use('/api/menu', menuRoutes);
 
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {

@@ -78,6 +78,20 @@ router.post('/', authRequired, async (req, res, next) => {
   }
 });
 
+// GET /api/orders — my order history (student)
+router.get('/', authRequired, async (req, res, next) => {
+  try {
+    const { rows } = await query(
+      `SELECT id, token_no, total_paise, status, payment_status, placed_at
+         FROM orders WHERE user_id = $1 ORDER BY placed_at DESC LIMIT 50`,
+      [req.user.sub]
+    );
+    res.json({ orders: rows });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // GET /api/orders/:id — owner of the order (or admin) can view it
 router.get('/:id', authRequired, async (req, res, next) => {
   try {

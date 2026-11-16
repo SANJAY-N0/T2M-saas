@@ -1,0 +1,68 @@
+* { box-sizing: border-box; margin: 0; }
+body {
+  font-family: system-ui, -apple-system, sans-serif;
+  background: #fff7ed;
+  color: #1c1917;
+}
+button {
+  background: #ea580c; color: #fff; border: none; border-radius: 10px;
+  padding: 10px 16px; font-size: 15px; cursor: pointer;
+}
+button:disabled { opacity: 0.5; }
+button.link { background: none; color: #ea580c; padding: 6px; }
+button.mini { background: #fed7aa; color: #7c2d12; padding: 4px 10px; font-size: 12px; }
+input {
+  display: block; width: 100%; margin: 8px 0; padding: 12px;
+  border: 1px solid #fdba74; border-radius: 10px; font-size: 15px;
+}
+.err { background: #fee2e2; color: #991b1b; padding: 8px 12px; border-radius: 8px; margin: 8px 0; font-size: 14px; }
+
+/* auth */
+.auth { max-width: 360px; margin: 60px auto; padding: 24px; text-align: center; }
+.auth h1 { font-size: 26px; margin-bottom: 4px; }
+.auth .sub { color: #78716c; font-size: 14px; margin-bottom: 20px; }
+.auth form { text-align: left; margin-top: 12px; }
+.auth button[type=submit], .auth button:not(.link) { width: 100%; margin-top: 8px; }
+
+/* menu */
+.app { max-width: 480px; margin: 0 auto; padding: 16px; padding-bottom: 90px; }
+header { display: flex; align-items: center; gap: 8px; font-weight: 700; margin-bottom: 12px; }
+header .who { flex: 1; color: #78716c; font-weight: 400; font-size: 14px; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.card {
+  background: #fff; border: 1px solid #fed7aa; border-radius: 14px;
+  padding: 12px; text-align: center; display: flex; flex-direction: column; gap: 4px;
+}
+.card .emoji { font-size: 30px; }
+.card .name { font-weight: 600; font-size: 15px; }
+.card .price { color: #ea580c; font-weight: 700; }
+.card .stock { color: #a8a29e; font-size: 12px; }
+.card button { margin-top: 6px; padding: 8px; font-size: 14px; }
+.card .mini { margin-top: 4px; border-radius: 8px; }
+
+/* cart bar */
+.cartbar {
+  position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+  width: calc(100% - 32px); max-width: 448px;
+  background: #1c1917; color: #fff; border-radius: 14px;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 12px 10px 18px;
+}
+.cartbar button { background: #ea580c; }
+
+/* pay modal */
+.overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+  display: flex; align-items: center; justify-content: center;
+}
+.modal { background: #fff; border-radius: 16px; padding: 24px; max-width: 320px; text-align: center; }
+.modal button { width: 100%; margin-top: 8px; }
+
+/* paid */
+.paid { max-width: 360px; margin: 80px auto; text-align: center; padding: 24px; }
+.token {
+  font-size: 64px; font-weight: 800; color: #ea580c;
+  background: #fff; border: 3px dashed #fdba74; border-radius: 16px;
+  padding: 16px; margin: 16px 0;
+}
+.paid button { margin: 4px; }
