@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
-  Coffee, ChefHat, ListOrdered, X, Plus, Minus, Clock, Phone, Leaf,
+  Coffee, ChefHat, ListOrdered, X, Plus, Minus, Clock, Phone, Leaf, Flame,
   BadgeCheck, UtensilsCrossed, Pencil, IndianRupee, Package,
 } from 'lucide-react';
 import { api, setToken, clearToken } from './api.js';

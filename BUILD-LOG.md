@@ -106,3 +106,25 @@ Tracked alongside `BUILD-TRACKER.md` (the 15-day plan).
 ---
 
 **Next up (Day 4):** frontend Checkout SDK wiring + full place-order transaction (stock deduction inside one DB transaction).
+
+## Day 5b — Design port: AI Studio student UI (2026-11-16)
+**Goal:** restyle student app to match the 10 AI Studio screenshots exactly.
+
+### Files changed
+- `frontend/src/styles.css` — full design-system rewrite: white/#f6f8f8 bg, emerald #059669 primary, rounded-2xl cards, floating pill bottom-nav (active = dark pill), red-bar section labels, dark floating confirm bar, owner console restyled to same DNA.
+- `frontend/src/App.jsx` — rebuilt to 4 tabs (Home/Order/Cart/Settings):
+  - Home: "Hello, welcome! 👋" greeting + avatar, search bar with VEG toggle, category chips, green CAMPUS CAFE banner ("Preorder Meals, Bypass Queue"), "Today's Selection •" + N-items-available chip, 2-col meal cards (emoji tile, VEG badge, category chip, 📍 location, Active/stock pills, price + green + button / stepper).
+  - Dark floating "N ITEM ADDED / ₹ / CONFIRM ORDER →" bar when cart non-empty.
+  - Order tab: TOKEN NUMBER / TOTAL PRICE stat cards + REORDER / VIEW DETAILS; full order-detail page (Order information / Ordered items / Payment information sections).
+  - Cart: CLEAR chip, item rows with emoji tile + stepper, Total Amount card, green SWIPE OR TAP TO PROCEED (old-app signature UX kept).
+  - Settings: profile mini-header; Your preferences (Veg Mode — actually filters the menu; personalised ratings toggle), Food delivery (Your orders / history), More (About/Help/Feedback/Policies + End Security Session → logout).
+- Search tab removed (search now lives inside Home, per design).
+
+### Decisions
+- Food images: emoji tiles for now (name→emoji mapping + soft gradient backgrounds); `image_url` (Cloudinary) support stays fully wired — when set, real photos render automatically.
+
+### Bugs hit & fixed
+- `OwnerApp.jsx` used `<Flame>` without importing it (would crash Menu tab on any non-veg item) — import added.
+
+### Verify
+- esbuild compiles App.jsx + OwnerApp.jsx clean; Vite hot-reload no errors; frontend HTTP 200; menu API returns 4 items.

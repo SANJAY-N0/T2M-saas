@@ -1,20 +1,47 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
-  LogOut, Plus, Minus, ShoppingBag, Receipt, UtensilsCrossed, Home as HomeIcon,
-  QrCode, Clock, BadgeCheck, ChefHat, X, Wallet, Coffee, Eye, EyeOff,
-  Search as SearchIcon, ChevronRight, ArrowRight, User as UserIcon, Leaf, Flame,
-  RotateCcw, MapPin, Clock3,
+  BadgeCheck, ChefHat, X, Wallet, Coffee, Eye, EyeOff, Search as SearchIcon,
+  ArrowRight, Leaf, Flame, MapPin, Clock, Receipt, RotateCcw, ShoppingBag,
+  Home as HomeIcon, UtensilsCrossed, Settings as GearIcon, ChevronRight, Star,
+  Monitor, CreditCard, Bookmark, History, Info, HelpCircle, MessageSquare,
+  ShieldCheck, FileText, LogOut, Trash2, Sun,
 } from 'lucide-react';
 import { api, setToken, clearToken, getToken } from './api.js';
 import OwnerApp from './OwnerApp.jsx';
 
 const rupees = (paise) => `₹${(paise / 100).toFixed(2)}`;
 
+/* emoji tiles now — image_url (Cloudinary) support stays wired for later */
+const NAME_EMOJI = [
+  [/dosa/i, '🥞'], [/idli/i, '🍲'], [/vada/i, '🍩'], [/sambar|sambhar/i, '🥘'],
+  [/thali|meal|rice|curry/i, '🍛'], [/sandwich/i, '🥪'], [/samosa/i, '🥟'],
+  [/pani.?puri|chaat/i, '🥟'], [/burger/i, '🍔'], [/pizza/i, '🍕'], [/pasta|noodle/i, '🍝'],
+  [/coffee/i, '☕'], [/chai|tea/i, '🍵'], [/juice|lassi|shake/i, '🥤'],
+  [/cake|pastry|dessert|sweet|gulab/i, '🍰'], [/egg/i, '🍳'], [/paneer/i, '🧈'],
+  [/bread|toast/i, '🍞'], [/fries/i, '🍟'], [/biryani/i, '🍚'], [/soup/i, '🥣'],
+  [/paratha|roti|naan/i, '🫓'], [/salad|fruit/i, '🥗'], [/milk/i, '🥛'],
+];
 const CAT_EMOJI = {
   'Sandwiches': '🥪', 'South Indian': '🥘', 'Beverages': '☕',
-  'Main Course': '🍛', 'Snacks': '🍟', 'Desserts': '🍮',
+  'Main Course': '🍛', 'Snacks': '🍟', 'Desserts': '🍰',
 };
+const emojiFor = (item) => {
+  for (const [re, e] of NAME_EMOJI) if (re.test(item.name)) return e;
+  return CAT_EMOJI[item.category] || '🍽️';
+};
+const TILE_BG = ['#fdf0e7', '#eef7ee', '#fdf6e3', '#eef2fd', '#fbeff4', '#e9f7f6'];
+
+function FoodTile({ item, className }) {
+  return (
+    <div className={className}
+      style={{ background: item.image_url ? 'none' : TILE_BG[item.id % TILE_BG.length] }}>
+      {item.image_url
+        ? <img src={item.image_url} alt={item.name} />
+        : <span role="img" aria-label={item.name}>{emojiFor(item)}</span>}
+    </div>
+  );
+}
 
 // ─── Splash ─────────────────────────────────────────────────────────────────
 function Splash() {
@@ -55,7 +82,7 @@ function LoginScreen({ onLoggedIn }) {
     <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -15 }}
       transition={{ duration: 0.4, ease: 'easeOut' }} className="auth">
       <div className="auth-brand">
-        <div className="auth-logo"><Coffee size={32} /></div>
+        <div className="auth-logo"><Coffee size={26} /></div>
         <div>
           <div className="brand-name">TimeTo<span>Meal</span></div>
           <div className="brand-tag">Canteen Smart Portal</div>
@@ -81,7 +108,7 @@ function LoginScreen({ onLoggedIn }) {
               {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
             </button>
           </div></div>
-        {error && <div className="err">{error}</div>}
+        {error && <div className="err" style={{ margin: 0 }}>{error}</div>}
         <button disabled={busy} className="wide">
           {busy ? 'Please wait…' : mode === 'login' ? 'Login' : 'Create account'}
         </button>
@@ -97,15 +124,15 @@ function LoginScreen({ onLoggedIn }) {
 function PaidScreen({ tokenNo, orderId, onBack, onLogout }) {
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="paid">
-      <div className="paid-badge"><BadgeCheck size={40} strokeWidth={2.2} /><span>Payment successful</span></div>
+      <div className="paid-badge"><BadgeCheck size={20} /><span>Payment successful</span></div>
       <p className="paid-hint">Show this token at the counter</p>
       <div className="token">
         <div className="token-no">#{tokenNo}</div>
         <div className="token-meta">order #{orderId}</div>
       </div>
       <div className="paid-steps">
-        <span><ChefHat size={16} /> Owner accepts & prepares your food</span>
-        <span><QrCode size={16} /> Show the token number, collect your meal</span>
+        <span><ChefHat size={16} className="veg-ic" /> Owner accepts & prepares your food</span>
+        <span><Receipt size={16} className="veg-ic" /> Show the token number, collect your meal</span>
       </div>
       <button className="wide" onClick={onBack}>Order more food</button>
       <button className="link" onClick={onLogout}>Logout</button>
@@ -134,101 +161,237 @@ function PaySlider({ label, onConfirm, busy }) {
   );
 }
 
-// ─── Meal card (2-col grid, old app style) ──────────────────────────────────
+// ─── Meal card (AI Studio design) ───────────────────────────────────────────
 function MealCard({ item, qty, onAdd, onRemove }) {
+  const low = item.stock_qty > 0 && item.stock_qty <= 10;
   return (
     <div className="meal-card">
-      <div className="mc-img">
-        {item.image_url ? <img src={item.image_url} alt={item.name} /> : <span>{CAT_EMOJI[item.category] || '🍽️'}</span>}
-        {item.is_veg && <span className="veg-dot" title="Veg"><Leaf size={9} /></span>}
+      <div className="mc-img" style={{ background: item.image_url ? 'none' : TILE_BG[item.id % TILE_BG.length] }}>
+        {item.image_url
+          ? <img src={item.image_url} alt={item.name} />
+          : <span style={{ fontSize: 40 }} role="img" aria-label={item.name}>{emojiFor(item)}</span>}
+        {item.is_veg && <span className="mc-veg"><Leaf size={9} /> VEG</span>}
+        <span className="mc-cat">{item.category || 'Menu'}</span>
       </div>
       <div className="mc-name">{item.name}</div>
+      <div className="mc-loc"><MapPin size={10} /> Hostel Block A Canteen</div>
+      <div className="mc-pills">
+        <span className="pill s-paid">● Active</span>
+        {low ? <span className="pill s-wait"><Flame size={9} /> {item.stock_qty} left</span>
+          : <span className="pill s-done">{item.stock_qty} left</span>}
+      </div>
       <div className="mc-foot">
         <span className="mc-price">{rupees(item.price_paise)}</span>
         {qty ? (
           <div className="stepper">
-            <button onClick={() => onRemove(item.id)}><Minus size={13} /></button>
+            <button onClick={() => onRemove(item.id)}><MinusIcon /></button>
             <span>{qty}</span>
-            <button onClick={() => onAdd(item.id)}><Plus size={13} /></button>
+            <button onClick={() => onAdd(item.id)}><PlusIcon /></button>
           </div>
         ) : (
-          <button className="mc-add" onClick={() => onAdd(item.id)}><Plus size={14} /></button>
+          <button className="mc-add" onClick={() => onAdd(item.id)}><PlusIcon /></button>
+        )}
+      </div>
+    </div>
+  );
+}
+const PlusIcon = () => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>;
+const MinusIcon = () => <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M5 12h14" /></svg>;
+
+// ─── Home tab (AI Studio design) ────────────────────────────────────────────
+function HomeTab({ user, items, cart, add, remove, vegOnly, setVegOnly, goCart, canteenName }) {
+  const [q, setQ] = useState('');
+  const [cat, setCat] = useState('All');
+  const categories = useMemo(
+    () => [...new Set(items.map((i) => i.category).filter(Boolean))], [items]);
+
+  const shown = items.filter((i) =>
+    (cat === 'All' || i.category === cat)
+    && (!vegOnly || i.is_veg)
+    && (!q || i.name.toLowerCase().includes(q.toLowerCase())));
+
+  return (
+    <div className="tab-body">
+      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+        <div className="hi-hello">Hello, welcome! 👋</div>
+        <div className="hi-name">{user?.name || 'Student'}<span className="hi-avatar">{(user?.name || 'S')[0].toUpperCase()}</span></div>
+
+        <div className="searchbar">
+          <SearchIcon size={16} color="#8a939e" />
+          <input placeholder="Search your food..." value={q} onChange={(e) => setQ(e.target.value)} />
+          <button className={`veg-toggle ${vegOnly ? 'on' : ''}`} onClick={() => setVegOnly(!vegOnly)}>
+            <Leaf size={11} /> {vegOnly ? 'VEG' : 'ALL'}
+          </button>
+        </div>
+      </motion.div>
+
+      <div className="chips" style={{ padding: '14px 0 0' }}>
+        {['All', ...categories].map((c) => (
+          <button key={c} className={`chip ${cat === c ? 'chip-on' : ''}`} onClick={() => setCat(c)}>{c}</button>
+        ))}
+      </div>
+
+      <motion.div className="banner" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+        <span className="banner-fork">🍴</span>
+        <span className="banner-chip">🏪 CAMPUS CAFE</span>
+        <div className="banner-title">Preorder Meals, Bypass Queue</div>
+        <div className="banner-sub">Instant digital reservation for {canteenName}.</div>
+        <button className="banner-btn" onClick={goCart}>
+          {cartCount(cart) > 0 ? 'Go to Cart' : 'Preorder Now'} <ArrowRight size={14} />
+        </button>
+      </motion.div>
+
+      <div className="sec-head">
+        <div className="section-title">Today's Selection <span className="dot" /></div>
+        <span className="sec-count">{shown.length} items available</span>
+      </div>
+      <div className="sec-sub">Available fresh at {canteenName}</div>
+
+      <div className="meal-grid">
+        {shown.map((it) => (
+          <MealCard key={it.id} item={it} qty={cart[it.id]} onAdd={add} onRemove={remove} />
+        ))}
+        {shown.length === 0 && (
+          <div className="empty" style={{ gridColumn: '1 / -1' }}>
+            <SearchIcon size={34} /><p>Nothing found</p><span>Try another search or category</span>
+          </div>
         )}
       </div>
     </div>
   );
 }
 
-// ─── Tabs ───────────────────────────────────────────────────────────────────
-function HomeTab({ items, cart, add, remove, goSearch, canteenName }) {
-  const categories = useMemo(
-    () => [...new Set(items.map((i) => i.category).filter(Boolean))], [items]);
-  const [cat, setCat] = useState('All');
-  const shown = items.filter((i) => cat === 'All' || i.category === cat);
+const cartCount = (cart) => Object.values(cart).reduce((a, b) => a + b, 0);
+const cartTotal = (cart, items) => items.reduce((s, i) => s + (cart[i.id] || 0) * i.price_paise, 0);
 
-  return (
-    <div className="tab-body">
-      <motion.div className="banner" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-        <div>
-          <div className="banner-tag"><Flame size={12} /> Fresh & Hot</div>
-          <div className="banner-title">Skip the queue.<br />Pay by UPI.</div>
-          <div className="banner-sub"><MapPin size={12} /> {canteenName} · <Clock3 size={12} /> 8:00 AM – 8:00 PM</div>
-        </div>
-        <div className="banner-emoji">🍛</div>
-      </motion.div>
+// ─── Order tab: list + detail page ──────────────────────────────────────────
+const statusPill = { PAID: 's-paid', PLACED: 's-wait', ACCEPTED: 's-wait', PREPARING: 's-wait', READY: 's-paid', COMPLETED: 's-done', CANCELLED: 's-cancel' };
+const payLabel = { PAID: 'Paid in full', PENDING: 'Payment pending', FAILED: 'Failed', REFUNDED: 'Refunded' };
 
-      <div className="chips">
-        {['All', ...categories].map((c) => (
-          <button key={c} className={`chip ${cat === c ? 'chip-on' : ''}`} onClick={() => setCat(c)}>{c}</button>
-        ))}
-      </div>
+function OrdersTab({ add, goHome }) {
+  const [orders, setOrders] = useState(null);
+  const [openId, setOpenId] = useState(null);
+  const [detail, setDetail] = useState(null);
+  const [imgOf, setImgOf] = useState({}); // menuItemId → item (for emoji tiles)
 
-      <div className="section-title">Menu <button className="link" onClick={goSearch}>search <ChevronRight size={13} /></button></div>
-      <div className="meal-grid">
-        {shown.map((it) => (
-          <MealCard key={it.id} item={it} qty={cart[it.id]} onAdd={add} onRemove={remove} />
-        ))}
-      </div>
-    </div>
-  );
-}
+  useEffect(() => {
+    api.myOrders().then((d) => setOrders(d.orders)).catch(() => setOrders([]));
+  }, []);
 
-function SearchTab({ items, cart, add, remove }) {
-  const [q, setQ] = useState('');
-  const shown = items.filter((i) => i.name.toLowerCase().includes(q.toLowerCase())
-    || (i.category || '').toLowerCase().includes(q.toLowerCase()));
-  return (
-    <div className="tab-body">
-      <div className="search-box">
-        <SearchIcon size={17} />
-        <input autoFocus placeholder="Search dosa, chai, sandwich…" value={q} onChange={(e) => setQ(e.target.value)} />
-      </div>
-      <div className="search-list">
-        {shown.map((it) => (
-          <div className="search-row" key={it.id}>
-            <div className="sr-img">{CAT_EMOJI[it.category] || '🍽️'}<span className="sr-cat">{it.category}</span></div>
-            <div className="sr-body">
-              <div className="sr-name">{it.name} {it.is_veg && <Leaf size={10} className="veg-ic" />}</div>
-              <div className="sr-price">{rupees(it.price_paise)} · {it.stock_qty} left</div>
-            </div>
-            {cart[it.id] ? (
-              <div className="stepper">
-                <button onClick={() => remove(it.id)}><Minus size={13} /></button>
-                <span>{cart[it.id]}</span>
-                <button onClick={() => add(it.id)}><Plus size={13} /></button>
-              </div>
-            ) : (
-              <button className="addbtn" onClick={() => add(it.id)}><Plus size={14} /> Add</button>
-            )}
+  async function openDetail(o) {
+    setOpenId(o.id); setDetail(null);
+    try {
+      const d = await api.getOrder(o.id);
+      setDetail(d);
+      const names = await api.menu(1).catch(() => ({ items: [] }));
+      const map = {};
+      for (const it of names.items) map[it.id] = it;
+      setImgOf(map);
+    } catch { setDetail(null); }
+  }
+
+  async function reorder(o) {
+    try {
+      const { items } = await api.getOrder(o.id);
+      for (const it of items) add(it.menu_item_id, it.qty);
+      goHome();
+    } catch { /* ignore */ }
+  }
+
+  // ── detail page ──
+  if (openId) {
+    const o = orders?.find((x) => x.id === openId);
+    return (
+      <motion.div className="detail-page" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
+        <div className="detail-top">
+          <button className="backbtn" onClick={() => setOpenId(null)}><ChevronRight size={18} style={{ transform: 'rotate(180deg)' }} /></button>
+          <div>
+            <div className="detail-title">Order #{openId}</div>
+            <div className="detail-sub">Token #{o?.token_no}</div>
           </div>
-        ))}
-        {q && shown.length === 0 && <div className="empty"><SearchIcon size={36} /><p>Nothing found</p><span>Try "dosa" or "chai"</span></div>}
+        </div>
+
+        <div className="redbar">Order information</div>
+        <div className="info-card">
+          <div className="info-row"><span>Order ID</span><b>#{openId}</b></div>
+          <div className="info-row"><span>Token number</span><b className="green" style={{ color: 'var(--em-dark)' }}>#{o?.token_no}</b></div>
+          <div className="info-row"><span>Placed at</span><b>{o ? new Date(o.placed_at).toLocaleString() : '—'}</b></div>
+          <div className="info-row"><span>Order status</span><b>{o?.status}</b></div>
+        </div>
+
+        <div className="redbar">Ordered items</div>
+        <div className="info-card">
+          {!detail && <div className="muted center">loading…</div>}
+          {detail && detail.items.map((it, idx) => (
+            <div className="item-line" key={idx}>
+              <FoodTile item={imgOf[it.menu_item_id] || { id: idx, name: it.name }} className="il-tile" />
+              <div className="il-body">
+                <div className="il-name">{it.name} {imgOf[it.menu_item_id]?.is_veg && <Leaf size={10} className="veg-ic" />}</div>
+                <div className="il-qty">{it.qty} × {rupees(it.price_paise_snapshot)}</div>
+              </div>
+              <div className="il-amt">{rupees(it.qty * it.price_paise_snapshot)}</div>
+            </div>
+          ))}
+        </div>
+
+        <div className="redbar">Payment information</div>
+        <div className="info-card">
+          <div className="info-row"><span>Payment</span>
+            <span className={`pill ${o?.payment_status === 'PAID' ? 's-paid' : 's-wait'}`}>{payLabel[o?.payment_status] || o?.payment_status}</span>
+          </div>
+          <div className="info-row"><span>Total amount</span><b style={{ fontSize: 16 }}>{o ? rupees(o.total_paise) : '—'}</b></div>
+        </div>
+
+        {o?.payment_status === 'PAID' && (
+          <button className="wide" style={{ marginTop: 6 }} onClick={() => reorder(o)}>
+            <RotateCcw size={15} /> Reorder — add to cart
+          </button>
+        )}
+      </motion.div>
+    );
+  }
+
+  // ── list ──
+  return (
+    <div className="tab-body">
+      <div className="detail-top">
+        <div>
+          <div className="detail-title">My Orders</div>
+          <div className="detail-sub">Your token numbers & history</div>
+        </div>
       </div>
+      {!orders && <div className="muted center">loading…</div>}
+      {orders && orders.length === 0 && (
+        <div className="empty"><Receipt size={40} /><p>No orders yet</p><span>Preorder from the Home tab — your tokens appear here.</span></div>
+      )}
+      {orders && orders.map((o) => (
+        <motion.div className="order-card" key={o.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+          <div className="oc-stats">
+            <div className="oc-stat">
+              <div className="oc-stat-label">TOKEN NUMBER</div>
+              <div className="oc-stat-val green">#{o.token_no}</div>
+            </div>
+            <div className="oc-stat">
+              <div className="oc-stat-label">TOTAL PRICE</div>
+              <div className="oc-stat-val">{rupees(o.total_paise)}</div>
+            </div>
+          </div>
+          <div className="oc-status-row">
+            <span className={`pill ${statusPill[o.status] || 's-wait'}`}>{o.status}</span>
+            <span className={`pill ${o.payment_status === 'PAID' ? 's-paid' : 's-wait'}`}>{payLabel[o.payment_status]}</span>
+          </div>
+          <div className="oc-actions">
+            <button onClick={() => reorder(o)}><RotateCcw size={13} /> REORDER</button>
+            <button onClick={() => openDetail(o)}><Receipt size={13} /> VIEW DETAILS</button>
+          </div>
+        </motion.div>
+      ))}
     </div>
   );
 }
 
-function CartTab({ items, cart, add, remove, user, onPaid, setError }) {
+// ─── Cart tab (AI Studio design) ────────────────────────────────────────────
+function CartTab({ items, cart, add, remove, clear, onPaid, setError }) {
   const lines = items.filter((i) => cart[i.id]);
   const total = lines.reduce((s, i) => s + i.price_paise * cart[i.id], 0);
   const [busy, setBusy] = useState(false);
@@ -261,40 +424,46 @@ function CartTab({ items, cart, add, remove, user, onPaid, setError }) {
   }
 
   return (
-    <div className="tab-body cart-tab">
-      <div className="section-title big">Your Basket</div>
+    <div className="tab-body">
+      <div className="cart-head">
+        <div>
+          <div className="detail-title">Cart</div>
+          <div className="detail-sub">{cartCount(cart)} {cartCount(cart) === 1 ? 'Item' : 'Items'}</div>
+        </div>
+        {lines.length > 0 && (
+          <button className="clear-chip" onClick={clear}><Trash2 size={12} /> CLEAR</button>
+        )}
+      </div>
+
       {lines.length === 0 ? (
-        <div className="empty"><ShoppingBag size={40} /><p>Cart is empty</p><span>Add something tasty from the menu.</span></div>
+        <div className="empty">
+          <ShoppingBag size={44} /><p>Your cart is empty</p>
+          <span>Add delicious items from the menu to get started.</span>
+        </div>
       ) : (
         <>
-          <div className="cart-lines">
-            {lines.map((i) => (
-              <div className="cart-line" key={i.id}>
-                <div className="cl-img">{CAT_EMOJI[i.category] || '🍽️'}</div>
-                <div className="cl-body">
-                  <div className="cl-name">{i.name}</div>
-                  <div className="cl-price">{rupees(i.price_paise)} × {cart[i.id]}</div>
-                </div>
-                <div className="stepper">
-                  <button onClick={() => remove(i.id)}><Minus size={13} /></button>
-                  <span>{cart[i.id]}</span>
-                  <button onClick={() => add(i.id)}><Plus size={13} /></button>
-                </div>
+          {lines.map((i) => (
+            <div className="cart-line" key={i.id}>
+              <FoodTile item={i} className="il-tile" />
+              <div className="il-body">
+                <div className="il-name">{i.name} {i.is_veg && <Leaf size={10} className="veg-ic" />}</div>
+                <div className="cl-price">{rupees(i.price_paise)}</div>
+                <div className="cl-total">Total: {rupees(i.price_paise * cart[i.id])}</div>
               </div>
-            ))}
+              <div className="stepper">
+                <button onClick={() => remove(i.id)}><MinusIcon /></button>
+                <span>{cart[i.id]}</span>
+                <button onClick={() => add(i.id)}><PlusIcon /></button>
+              </div>
+            </div>
+          ))}
+
+          <div className="total-card">
+            <span>Total Amount</span><b>{rupees(total)}</b>
           </div>
 
-          <div className="bill">
-            <div className="form-label">Bill details</div>
-            <div className="bill-row"><span>Item total</span><b>{rupees(total)}</b></div>
-            <div className="bill-row"><span>Service fee</span><b>₹0.00</b></div>
-            <div className="bill-row total"><span>To Pay</span><b>{rupees(total)}</b></div>
-          </div>
-
-          <div className="pay-note">
-            <Wallet size={14} /> Pay directly by UPI — no wallet needed
-          </div>
-          <PaySlider label="Swipe or Tap to Proceed" onConfirm={proceed} busy={busy} />
+          <div className="pay-note"><Wallet size={13} /> Pay directly by UPI — no wallet needed</div>
+          <PaySlider label="SWIPE OR TAP TO PROCEED" onConfirm={proceed} busy={busy} />
         </>
       )}
 
@@ -315,81 +484,64 @@ function CartTab({ items, cart, add, remove, user, onPaid, setError }) {
   );
 }
 
-function OrdersTab({ cart, add, goToTab }) {
-  const [orders, setOrders] = useState(null);
-  const [openId, setOpenId] = useState(null);
-  const [detail, setDetail] = useState(null);
-  useEffect(() => { api.myOrders().then((d) => setOrders(d.orders)).catch(() => setOrders([])); }, []);
-
-  const statusStyle = { PAID: 's-paid', PLACED: 's-wait', COMPLETED: 's-done', CANCELLED: 's-cancel' };
-  const payLabel = { PAID: 'Paid', PENDING: 'Payment pending', FAILED: 'Failed', REFUNDED: 'Refunded' };
-
-  async function toggle(id) {
-    if (openId === id) { setOpenId(null); setDetail(null); return; }
-    setOpenId(id); setDetail(null);
-    try { setDetail(await api.getOrder(id)); } catch { setDetail(null); }
-  }
-
-  async function reorder(o) {
-    try {
-      const { items } = await api.getOrder(o.id);
-      for (const it of items) add(it.menu_item_id, it.qty);
-      goToTab('cart');
-    } catch { /* ignore */ }
-  }
-
-  return (
-    <div className="tab-body orders">
-      <div className="section-title big">My Orders</div>
-      {!orders && <div className="muted center">loading…</div>}
-      {orders && orders.length === 0 && (
-        <div className="empty"><Receipt size={40} /><p>No orders yet</p><span>Your token numbers appear here.</span></div>
-      )}
-      {orders && orders.map((o) => (
-        <motion.div className="order-card" key={o.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-          <div className="oc-top" onClick={() => toggle(o.id)}>
-            <div className={`token-chip ${o.payment_status === 'PAID' ? 'chip-on' : ''}`}>#{o.token_no}</div>
-            <div style={{ flex: 1 }}>
-              <div className="oc-amt">{rupees(o.total_paise)}</div>
-              <div className="oc-date"><Clock size={12} /> {new Date(o.placed_at).toLocaleString()}</div>
-            </div>
-            <ChevronRight size={18} className={openId === o.id ? 'rot' : ''} />
-          </div>
-          {openId === o.id && detail && (
-            <div className="oc-detail">
-              {detail.items.map((it, idx) => (
-                <div className="od-line" key={idx}><span>{it.qty} × {it.name}</span><b>{rupees(it.qty * it.price_paise_snapshot)}</b></div>
-              ))}
-              {o.payment_status === 'PAID' && (
-                <button className="link" onClick={() => reorder(o)}><RotateCcw size={13} /> Reorder — add to cart</button>
-              )}
-            </div>
-          )}
-          <div className="oc-bottom">
-            <span className={`pill ${statusStyle[o.status] || 's-wait'}`}>{o.status}</span>
-            <span className={`pill ${o.payment_status === 'PAID' ? 's-paid' : 's-wait'}`}>{payLabel[o.payment_status]}</span>
-          </div>
-        </motion.div>
-      ))}
-    </div>
+// ─── Settings tab (AI Studio design) ────────────────────────────────────────
+function SettingsTab({ user, vegOnly, setVegOnly, goOrders, onLogout }) {
+  const [ratings, setRatings] = useState(true);
+  const Row = ({ icon, label, right, onClick, className }) => (
+    <button className={`set-row ${className || ''}`} onClick={onClick}>
+      <span className="set-ic">{icon}</span>
+      <span className="grow">{label}</span>
+      {right || <ChevronRight size={16} className="chev" />}
+    </button>
   );
-}
-
-function ProfileTab({ user, onLogout }) {
   return (
-    <div className="tab-body profile">
-      <div className="profile-hero">
-        <div className="avatar">{(user?.name || 'S')[0].toUpperCase()}</div>
-        <div className="profile-name">{user?.name}</div>
-        <div className="profile-email">{user?.email}</div>
-        <span className="pill s-paid">{user?.role}</span>
+    <div className="tab-body">
+      <div className="profile-mini">
+        <span className="hi-avatar">{(user?.name || 'S')[0].toUpperCase()}</span>
+        <div>
+          <div className="pm-name">{user?.name}</div>
+          <div className="pm-mail">{user?.email}</div>
+        </div>
       </div>
+
+      <div className="redbar">Your preferences</div>
       <div className="settings-card">
-        <div className="form-label">App</div>
-        <div className="set-row"><UtensilsCrossed size={16} /> TimeToMeal v0.1 (Day 4 build)</div>
-        <div className="set-row"><Coffee size={16} /> Canteen Smart Portal</div>
+        <button className="set-row" onClick={() => setVegOnly(!vegOnly)}>
+          <span className="set-ic" style={{ color: vegOnly ? 'var(--em)' : 'var(--ink2)' }}><Leaf size={17} /></span>
+          <span className="grow">Veg Mode</span>
+          <span className="val">{vegOnly ? 'On' : 'Off'}</span>
+          <span className={`switch ${vegOnly ? 'on' : ''}`} />
+        </button>
+        <button className="set-row" onClick={() => setRatings(!ratings)}>
+          <span className="set-ic"><Star size={17} /></span>
+          <span className="grow">Show personalised ratings</span>
+          <span className={`switch ${ratings ? 'on' : ''}`} />
+        </button>
+        <Row icon={<Monitor size={17} />} label="Appearance" right={<><span className="val">Light</span><ChevronRight size={16} className="chev" /></>} />
+        <Row icon={<CreditCard size={17} />} label="Payment methods" right={<span className="val">UPI · Cashfree</span>} />
       </div>
-      <button className="wide danger" onClick={onLogout}><LogOut size={16} /> Logout</button>
+
+      <div className="redbar">Food delivery</div>
+      <div className="settings-card">
+        <Row icon={<Receipt size={17} />} label="Your orders" onClick={goOrders} />
+        <Row icon={<History size={17} />} label="Order history" onClick={goOrders} />
+        <Row icon={<Bookmark size={17} />} label="Your collections" />
+      </div>
+
+      <div className="redbar">More</div>
+      <div className="settings-card">
+        <Row icon={<Info size={17} />} label="About Canteen App" />
+        <Row icon={<HelpCircle size={17} />} label="Help & Support" />
+        <Row icon={<MessageSquare size={17} />} label="Send Feedback" />
+        <Row icon={<FileText size={17} />} label="Privacy Policy" />
+        <Row icon={<FileText size={17} />} label="Terms & Conditions" />
+        <Row icon={<LogOut size={17} />} label="End Security Session"
+          right={<span style={{ color: 'var(--red)', fontSize: 11.5, fontWeight: 800, letterSpacing: '.06em' }}>LOGOUT</span>}
+          onClick={onLogout} className="logout" />
+      </div>
+      <div style={{ textAlign: 'center', padding: '16px 0 8px' }} className="muted">
+        <Sun size={13} style={{ verticalAlign: '-2px' }} /> TimeToMeal v0.2 · Canteen Smart Portal
+      </div>
     </div>
   );
 }
@@ -397,10 +549,9 @@ function ProfileTab({ user, onLogout }) {
 // ─── App root ───────────────────────────────────────────────────────────────
 const TABS = [
   { id: 'home', label: 'Home', icon: HomeIcon },
-  { id: 'search', label: 'Search', icon: SearchIcon },
+  { id: 'orders', label: 'Order', icon: UtensilsCrossed },
   { id: 'cart', label: 'Cart', icon: ShoppingBag },
-  { id: 'orders', label: 'Orders', icon: Receipt },
-  { id: 'profile', label: 'Profile', icon: UserIcon },
+  { id: 'settings', label: 'Settings', icon: GearIcon },
 ];
 
 export default function App() {
@@ -409,6 +560,7 @@ export default function App() {
   const [tab, setTab] = useState('home');
   const [items, setItems] = useState([]);
   const [cart, setCart] = useState({});
+  const [vegOnly, setVegOnly] = useState(false);
   const [error, setError] = useState('');
   const [returnPaid, setReturnPaid] = useState(null);
 
@@ -426,7 +578,7 @@ export default function App() {
               const { order } = await api.getOrder(paidId);
               if (order.payment_status === 'PAID') setReturnPaid({ orderId: Number(paidId), tokenNo: order.token_no });
             } catch {}
-            window.history.replaceState({}, '', '/orders');
+            window.history.replaceState({}, '', '/');
           }
           setStage('app');
         } catch { clearToken(); setStage('login'); }
@@ -441,7 +593,8 @@ export default function App() {
     if (q <= 0) delete n[id]; else n[id] = q;
     return n;
   });
-  const cartCount = Object.values(cart).reduce((a, b) => a + b, 0);
+  const cartItems = Object.values(cart).reduce((a, b) => a + b, 0);
+  const cartAmount = cartTotal(cart, items);
   const logout = () => { clearToken(); setUser(null); setCart({}); setTab('home'); setStage('login'); };
 
   return (
@@ -456,58 +609,59 @@ export default function App() {
             <div className="auth"><div className="auth-logo">🛠️</div><p className="muted">Admin dashboard arrives on Day 10.</p>
               <button className="link" onClick={logout}>Logout</button></div>
           ) : (
-          <div className="shell">
-          {returnPaid ? (
-            <PaidScreen tokenNo={returnPaid.tokenNo} orderId={returnPaid.orderId}
-              onBack={() => setReturnPaid(null)} onLogout={logout} />
-          ) : (
-            <>
-              <header className="topbar">
-                {tab !== 'home' ? (
-                  <button className="backbtn" onClick={() => setTab('home')}>
-                    <div className="brand"><span className="brand-logo"><Coffee size={17} /></span> TimeTo<em>Meal</em></div>
-                  </button>
-                ) : (
-                  <div className="brand"><span className="brand-logo"><Coffee size={17} /></span> TimeTo<em>Meal</em></div>
-                )}
-                <div className="top-right">
-                  <span className="who">{user?.name}</span>
-                </div>
-              </header>
+            <div className="shell">
+              {returnPaid ? (
+                <PaidScreen tokenNo={returnPaid.tokenNo} orderId={returnPaid.orderId}
+                  onBack={() => setReturnPaid(null)} onLogout={logout} />
+              ) : (
+                <>
+                  <div style={{ display: tab === 'home' ? 'block' : 'none' }}>
+                    <HomeTab user={user} items={items} cart={cart} add={add} remove={remove}
+                      vegOnly={vegOnly} setVegOnly={setVegOnly} goCart={() => setTab('cart')}
+                      canteenName="Hostel & Campus canteens" />
+                  </div>
+                  <div style={{ display: tab === 'orders' ? 'block' : 'none' }}>
+                    <OrdersTab add={add} goHome={() => setTab('home')} />
+                  </div>
+                  <div style={{ display: tab === 'cart' ? 'block' : 'none' }}>
+                    <CartTab items={items} cart={cart} add={add} remove={remove} clear={() => setCart({})}
+                      onPaid={({ orderId, tokenNo }) => { setReturnPaid({ orderId, tokenNo }); setCart({}); }}
+                      setError={setError} />
+                  </div>
+                  <div style={{ display: tab === 'settings' ? 'block' : 'none' }}>
+                    <SettingsTab user={user} vegOnly={vegOnly} setVegOnly={setVegOnly}
+                      goOrders={() => setTab('orders')} onLogout={logout} />
+                  </div>
 
-              {error && <div className="err">{error}</div>}
+                  {cartItems > 0 && tab !== 'cart' && (
+                    <motion.div className="confirm-bar" initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
+                      <div className="cb-count">{cartItems}</div>
+                      <div className="cb-info">
+                        <div className="cb-label">{cartItems === 1 ? '1 ITEM ADDED' : `${cartItems} ITEMS ADDED`}</div>
+                        <div className="cb-amt">{rupees(cartAmount)}</div>
+                      </div>
+                      <button className="cb-btn" onClick={() => setTab('cart')}>
+                        CONFIRM ORDER <ArrowRight size={14} />
+                      </button>
+                    </motion.div>
+                  )}
 
-              <div style={{ display: tab === 'home' ? 'block' : 'none' }}>
-                <HomeTab items={items} cart={cart} add={add} remove={remove} goSearch={() => setTab('search')} canteenName="Main Canteen" />
-              </div>
-              <div style={{ display: tab === 'search' ? 'block' : 'none' }}>
-                <SearchTab items={items} cart={cart} add={add} remove={remove} />
-              </div>
-              <div style={{ display: tab === 'cart' ? 'block' : 'none' }}>
-                <CartTab items={items} cart={cart} add={add} remove={remove} user={user}
-                  onPaid={({ orderId, tokenNo }) => { setReturnPaid({ orderId, tokenNo }); setCart({}); }}
-                  setError={setError} />
-              </div>
-              <div style={{ display: tab === 'orders' ? 'block' : 'none' }}>
-                <OrdersTab cart={cart} add={add} goToTab={setTab} />
-              </div>
-              <div style={{ display: tab === 'profile' ? 'block' : 'none' }}>
-                <ProfileTab user={user} onLogout={logout} />
-              </div>
-
-              <nav className="bottomnav">
-                {TABS.map((t) => (
-                  <button key={t.id} className={`navbtn ${tab === t.id ? 'active' : ''}`} onClick={() => setTab(t.id)}>
-                    <span className="nav-ic"><t.icon size={19} />
-                      {t.id === 'cart' && cartCount > 0 && <span className="cart-badge">{cartCount}</span>}
-                    </span>
-                    {t.label}
-                  </button>
-                ))}
-              </nav>
-            </>
-          )}
-          </div>
+                  <nav className="bottomnav">
+                    {TABS.map((t) => (
+                      <button key={t.id}
+                        className={`navbtn ${tab === t.id ? `active ${t.id === 'cart' ? 'cart-active' : ''}` : ''}`}
+                        onClick={() => setTab(t.id)}>
+                        <span className={`nav-ic ${t.id === 'cart' ? 'cart-ic' : ''}`}>
+                          <t.icon size={19} />
+                          {t.id === 'cart' && cartItems > 0 && <span className="cart-badge">{cartItems}</span>}
+                        </span>
+                        {t.label}
+                      </button>
+                    ))}
+                  </nav>
+                </>
+              )}
+            </div>
           )}
         </motion.div>
       )}
