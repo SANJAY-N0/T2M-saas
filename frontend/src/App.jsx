@@ -1,18 +1,41 @@
 import React, { useEffect, useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   LogOut, Plus, Minus, ShoppingBag, Receipt, UtensilsCrossed,
-  QrCode, Clock, BadgeCheck, ChefHat, X, Wallet,
+  QrCode, Clock, BadgeCheck, ChefHat, X, Wallet, Coffee, Eye, EyeOff,
 } from 'lucide-react';
 import { api, setToken, clearToken, getToken } from './api.js';
 
 const rupees = (paise) => `₹${(paise / 100).toFixed(2)}`;
 
-// ─── Login / Register ───────────────────────────────────────────────────────
+// ─── Splash (old app: emerald logo box + CANTEEN SMART PORTAL) ──────────────
+function Splash() {
+  return (
+    <motion.div
+      initial={{ opacity: 0, scale: 0.95 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 1.05 }}
+      transition={{ duration: 0.4, ease: 'easeInOut' }}
+      className="splash"
+    >
+      <div className="splash-logo">
+        <Coffee size={40} />
+      </div>
+      <div className="splash-text">
+        <h1>TimeTo<span>Meal</span></h1>
+        <p>Canteen Smart Portal</p>
+      </div>
+    </motion.div>
+  );
+}
+
+// ─── Login / Register (old app: rounded-[2.5rem] card, emerald brand box) ───
 function LoginScreen({ onLoggedIn }) {
   const [mode, setMode] = useState('login');
   const [form, setForm] = useState({ name: '', email: '', phone: '', password: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [showPw, setShowPw] = useState(false);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
   async function submit(e) {
@@ -34,37 +57,67 @@ function LoginScreen({ onLoggedIn }) {
   }
 
   return (
-    <div className="auth">
-      <div className="auth-hero">
-        <div className="auth-logo">🍱</div>
-        <h1>Time To Meal</h1>
-        <p>Skip the queue. Pay by UPI. Grab your meal.</p>
+    <motion.div
+      initial={{ opacity: 0, y: 15 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -15 }}
+      transition={{ duration: 0.4, ease: 'easeOut' }}
+      className="auth"
+    >
+      <div className="auth-brand">
+        <div className="auth-logo"><Coffee size={32} /></div>
+        <div>
+          <div className="brand-name">TimeTo<span>Meal</span></div>
+          <div className="brand-tag">Campus Food Ordering</div>
+        </div>
       </div>
+
       <form onSubmit={submit} className="auth-card">
+        <div className="form-label">{mode === 'login' ? 'Student login' : 'Student registration'}</div>
         {mode === 'register' && (
           <>
-            <input placeholder="Full name" value={form.name} onChange={set('name')} />
-            <input placeholder="Phone (10 digits)" value={form.phone} onChange={set('phone')} />
+            <div className="field">
+              <label>Full Name</label>
+              <input placeholder="e.g. Sanjay Kumar" value={form.name} onChange={set('name')} />
+            </div>
+            <div className="field">
+              <label>Phone Number</label>
+              <input placeholder="10-digit mobile number" value={form.phone} onChange={set('phone')} />
+            </div>
           </>
         )}
-        <input placeholder="Email" type="email" value={form.email} onChange={set('email')} />
-        <input placeholder="Password (min 8 chars)" type="password" value={form.password} onChange={set('password')} />
+        <div className="field">
+          <label>Email</label>
+          <input placeholder="you@college.edu" type="email" value={form.email} onChange={set('email')} />
+        </div>
+        <div className="field">
+          <label>Password</label>
+          <div className="pw-wrap">
+            <input placeholder={mode === 'login' ? 'Your password' : 'Minimum 8 characters'}
+              type={showPw ? 'text' : 'password'} value={form.password} onChange={set('password')} />
+            <button type="button" className="pw-toggle" onClick={() => setShowPw(!showPw)}>
+              {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
+            </button>
+          </div>
+        </div>
         {error && <div className="err">{error}</div>}
-        <button disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Login' : 'Create account'}</button>
+        <button disabled={busy} className="wide">
+          {busy ? 'Please wait…' : mode === 'login' ? 'Login' : 'Create account'}
+        </button>
       </form>
       <button className="link" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); }}>
-        {mode === 'login' ? 'New student? Create an account' : 'Have an account? Login'}
+        {mode === 'login' ? 'New student? Create an account' : 'Already registered? Login here'}
       </button>
-    </div>
+    </motion.div>
   );
 }
 
 // ─── Success / Token screen ─────────────────────────────────────────────────
 function PaidScreen({ tokenNo, orderId, onBack, onLogout }) {
   return (
-    <div className="paid">
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="paid">
       <div className="paid-badge">
-        <BadgeCheck size={44} strokeWidth={2.2} />
+        <BadgeCheck size={40} strokeWidth={2.2} />
         <span>Payment successful</span>
       </div>
       <p className="paid-hint">Show this token at the counter</p>
@@ -73,12 +126,12 @@ function PaidScreen({ tokenNo, orderId, onBack, onLogout }) {
         <div className="token-meta">order #{orderId}</div>
       </div>
       <div className="paid-steps">
-        <span><ChefHat size={16} /> Owner accepts & prepares</span>
-        <span><QrCode size={16} /> Show token, collect meal</span>
+        <span><ChefHat size={16} /> Owner accepts & prepares your food</span>
+        <span><QrCode size={16} /> Show the token number, collect your meal</span>
       </div>
       <button className="wide" onClick={onBack}>Order more food</button>
       <button className="link" onClick={onLogout}>Logout</button>
-    </div>
+    </motion.div>
   );
 }
 
@@ -87,9 +140,7 @@ function OrdersScreen() {
   const [orders, setOrders] = useState(null);
   useEffect(() => { api.myOrders().then((d) => setOrders(d.orders)).catch(() => setOrders([])); }, []);
 
-  const statusStyle = {
-    PAID: 's-paid', PLACED: 's-wait', COMPLETED: 's-done', CANCELLED: 's-cancel',
-  };
+  const statusStyle = { PAID: 's-paid', PLACED: 's-wait', COMPLETED: 's-done', CANCELLED: 's-cancel' };
   const payLabel = { PAID: 'Paid', PENDING: 'Payment pending', FAILED: 'Failed', REFUNDED: 'Refunded' };
 
   return (
@@ -103,7 +154,8 @@ function OrdersScreen() {
         </div>
       )}
       {orders && orders.map((o) => (
-        <div className="order-card" key={o.id}>
+        <motion.div className="order-card" key={o.id}
+          initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
           <div className="oc-top">
             <div className={`token-chip ${o.payment_status === 'PAID' ? 'chip-on' : ''}`}>#{o.token_no}</div>
             <div>
@@ -115,7 +167,7 @@ function OrdersScreen() {
             <span className={`pill ${statusStyle[o.status] || 's-wait'}`}>{o.status}</span>
             <span className={`pill ${o.payment_status === 'PAID' ? 's-paid' : 's-wait'}`}>{payLabel[o.payment_status]}</span>
           </div>
-        </div>
+        </motion.div>
       ))}
     </div>
   );
@@ -176,20 +228,21 @@ function MenuScreen({ user, onLogout, goOrders }) {
   return (
     <div className="app">
       <header className="topbar">
-        <div className="brand"><span className="brand-logo">🍱</span> Time To Meal</div>
+        <div className="brand"><span className="brand-logo"><Coffee size={18} /></span> TimeTo<em>Meal</em></div>
         <div className="top-right">
           <span className="who">{user?.name}</span>
-          <button className="iconbtn" onClick={onLogout} title="Logout"><LogOut size={18} /></button>
+          <button className="iconbtn" onClick={onLogout} title="Logout"><LogOut size={17} /></button>
         </div>
       </header>
 
       {error && <div className="err">{error}</div>}
 
-      <div className="section-title">Today's menu · Main Canteen</div>
+      <div className="section-title">Today's Menu · Main Canteen</div>
       <div className="menu-list">
         {items.map((it) => (
-          <div className="menu-item" key={it.id}>
-            <div className="mi-img">🍽️</div>
+          <motion.div className="menu-item" key={it.id}
+            initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+            <div className="mi-img"><Coffee size={24} /></div>
             <div className="mi-body">
               <div className="mi-name">{it.name}</div>
               <div className="mi-row">
@@ -204,14 +257,14 @@ function MenuScreen({ user, onLogout, goOrders }) {
                 <button onClick={() => add(it.id)}><Plus size={14} /></button>
               </div>
             ) : (
-              <button className="addbtn" onClick={() => add(it.id)}><Plus size={16} /> Add</button>
+              <button className="addbtn" onClick={() => add(it.id)}><Plus size={15} /> Add</button>
             )}
-          </div>
+          </motion.div>
         ))}
       </div>
 
       {cartCount > 0 && (
-        <div className="cartbar">
+        <motion.div className="cartbar" initial={{ y: 60 }} animate={{ y: 0 }}>
           <div className="cb-left">
             <ShoppingBag size={20} />
             <div>
@@ -220,12 +273,12 @@ function MenuScreen({ user, onLogout, goOrders }) {
             </div>
           </div>
           <button onClick={payNow}><Wallet size={16} /> Pay by UPI</button>
-        </div>
+        </motion.div>
       )}
 
       {paying && (
         <div className="overlay">
-          <div className="modal">
+          <motion.div className="modal" initial={{ y: 50, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
             <div className="modal-head">
               <span>Order #{paying.orderId} · Token #{paying.tokenNo}</span>
               <button className="iconbtn dark" onClick={() => setPaying(null)}><X size={18} /></button>
@@ -233,7 +286,7 @@ function MenuScreen({ user, onLogout, goOrders }) {
             <p className="muted">Complete the payment in the secure UPI window</p>
             <div className="modal-amt">{rupees(cartTotal)}</div>
             <button className="wide" onClick={openCashfree}><Wallet size={16} /> Open UPI payment</button>
-          </div>
+          </motion.div>
         </div>
       )}
 
@@ -247,53 +300,67 @@ function MenuScreen({ user, onLogout, goOrders }) {
 
 // ─── App root ───────────────────────────────────────────────────────────────
 export default function App() {
-  const [user, setUser] = useState(getToken() ? 'checking' : null);
+  const [stage, setStage] = useState('splash'); // splash → boot → app/login
+  const [user, setUser] = useState(null);
   const [returnPaid, setReturnPaid] = useState(null);
   const [tab, setTab] = useState('menu');
 
+  // Splash: 1.6s like the old app, then validate session
   useEffect(() => {
-    const paidId = new URLSearchParams(window.location.search).get('paid');
-    (async () => {
-      if (!getToken()) { setUser(null); return; }
-      try {
-        const { user: me } = await api.me();
-        setUser(me);
-        if (paidId) {
-          try {
-            const { order } = await api.getOrder(paidId);
-            if (order.payment_status === 'PAID') {
-              setReturnPaid({ orderId: Number(paidId), tokenNo: order.token_no });
-            }
-          } catch { /* ignore */ }
-          window.history.replaceState({}, '', '/orders');
-        }
-      } catch { clearToken(); setUser(null); }
-    })();
+    const t = setTimeout(() => {
+      const paidId = new URLSearchParams(window.location.search).get('paid');
+      (async () => {
+        if (!getToken()) { setStage('login'); return; }
+        try {
+          const { user: me } = await api.me();
+          setUser(me);
+          if (paidId) {
+            try {
+              const { order } = await api.getOrder(paidId);
+              if (order.payment_status === 'PAID') {
+                setReturnPaid({ orderId: Number(paidId), tokenNo: order.token_no });
+              }
+            } catch { /* ignore */ }
+            window.history.replaceState({}, '', '/orders');
+          }
+          setStage('app');
+        } catch { clearToken(); setStage('login'); }
+      })();
+    }, 1600);
+    return () => clearTimeout(t);
   }, []);
 
-  if (returnPaid) {
-    return <PaidScreen tokenNo={returnPaid.tokenNo} orderId={returnPaid.orderId}
-      onBack={() => setReturnPaid(null)} onLogout={() => { clearToken(); setUser(null); }} />;
-  }
-  if (!user) return <LoginScreen onLoggedIn={setUser} />;
-  if (user === 'checking') return <div className="auth"><div className="auth-logo">🍱</div>loading…</div>;
-
   return (
-    <div className="shell">
-      <div style={{ display: tab === 'menu' ? 'block' : 'none' }}>
-        <MenuScreen user={user} onLogout={() => { clearToken(); setUser(null); }}
-          goOrders={() => setTab('orders')} />
-      </div>
-      <div style={{ display: tab === 'orders' ? 'block' : 'none' }}>
-        <header className="topbar">
-          <div className="brand"><span className="brand-logo">🍱</span> My Orders</div>
-        </header>
-        <OrdersScreen />
-        <nav className="bottomnav">
-          <button className="navbtn" onClick={() => setTab('menu')}><UtensilsCrossed size={20} /> Menu</button>
-          <button className="navbtn active"><Receipt size={20} /> My Orders</button>
-        </nav>
-      </div>
-    </div>
+    <AnimatePresence mode="wait">
+      {stage === 'splash' && <Splash key="splash" />}
+      {stage === 'login' && <LoginScreen key="login" onLoggedIn={(u) => { setUser(u); setStage('app'); }} />}
+      {stage === 'app' && (
+        <motion.div key="app" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="shell">
+          {returnPaid ? (
+            <PaidScreen tokenNo={returnPaid.tokenNo} orderId={returnPaid.orderId}
+              onBack={() => setReturnPaid(null)}
+              onLogout={() => { clearToken(); setUser(null); setStage('login'); }} />
+          ) : (
+            <>
+              <div style={{ display: tab === 'menu' ? 'block' : 'none' }}>
+                <MenuScreen user={user}
+                  onLogout={() => { clearToken(); setUser(null); setStage('login'); }}
+                  goOrders={() => setTab('orders')} />
+              </div>
+              <div style={{ display: tab === 'orders' ? 'block' : 'none' }}>
+                <header className="topbar">
+                  <div className="brand"><span className="brand-logo"><Coffee size={18} /></span> My <em>Orders</em></div>
+                </header>
+                <OrdersScreen />
+                <nav className="bottomnav">
+                  <button className="navbtn" onClick={() => setTab('menu')}><UtensilsCrossed size={20} /> Menu</button>
+                  <button className="navbtn active"><Receipt size={20} /> Orders</button>
+                </nav>
+              </div>
+            </>
+          )}
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
