@@ -1,0 +1,76 @@
+# BUILD-LOG — canteen-saas (TTM v2)
+
+Every update to this project gets an entry here: what was built, why, and how to test it.
+Tracked alongside `BUILD-TRACKER.md` (the 15-day plan).
+
+---
+
+## [2026-11-16] Day 1b — Foundation Hardening (Phase 0)
+
+### Task 1 — Boot safety 🔒
+**Built:** Server now exits immediately at startup if `DATABASE_URL` or `JWT_SECRET` is missing, with a clear fix message. Removed the silent `'dev-only-change-me'` fallback and the wildcard (`*`) CORS fallback.
+**Purpose:** A missing JWT secret would let anyone forge login tokens; a missing DB URL would cause confusing runtime errors.
+**Files:** `src/server.js`, `src/auth.js`
+**Test:** `node src/server.js` with no `.env` → exits code 1 with `[boot] FATAL` message. With env set → boots normally.
+
+### Task 2 — Atomic register, wallet removed 🗑️
+**Built:** Register is now a single `INSERT` into `users` (atomic by nature). Removed the second `wallets` insert — per the no-wallet design decision (students pay per-order via Cashfree UPI).
+**Purpose:** The old two-step insert could leave a half-created account if step 2 failed.
+**Files:** `src/routes/auth.routes.js`
+**Test:** `POST /api/auth/register` → 201 + token; `POST /api/auth/login` → token.
+
+### Task 3 — Token uniqueness + payment-ready schema 🎫
+**Built:** `orders` table gained `order_day DATE` (day key for daily token reset), `payment_status`, `cashfree_order_id` (unique, for idempotency), plus a unique index `(canteen_id, order_day, token_no)`. Wallet tables (`wallets`, `wallet_txns`) removed; new `payments` table added (Cashfree audit record with raw webhook JSONB). `seed.sql` updated to match.
+**Purpose:** Two students must never get the same token number on the same day at the same canteen — the DB now makes it impossible. Schema is ready for the Day-3 payment work.
+**Files:** `db/schema.sql`, `db/seed.sql`, `src/db.js` (comment)
+**Test:** `npm run db:init` on a live DB; inserting duplicate token same day → error 23505.
+
+### Task 4 — Login rate limiting 🛡️
+**Built:** `express-rate-limit` on `POST /api/auth/login` — max 10 attempts per 15 min per IP, standard rate-limit headers.
+**Purpose:** Blocks brute-force password guessing.
+**Files:** `src/routes/auth.routes.js`, `package.json`
+**Test:** 11 rapid login attempts from one IP → 11th returns 429.
+
+### Task 5 — Docs fixed 📝
+**Built:** README rewritten (correct quick-start command, no-wallet description, current API list). Dead link to missing plan file removed.
+**Purpose:** Docs must match reality.
+**Files:** `README.md`, `BUILD-LOG.md` (this file)
+
+---
+
+## [2026-11-16] Day 2 — Database Live on Neon 🎉
+
+### Task 1 — Node-based DB initializer
+**Built:** `src/db-init.js` — runs schema.sql + seed.sql through `pg` (no `psql` CLI needed), verifies row counts at the end. `npm run db:init` updated.
+**Purpose:** Works on any machine (and the Day-14 free-tier deploy) with just npm install.
+**Files:** `src/db-init.js` (new), `package.json`
+**Test:** `npm run db:init` → `✔ verified: 4 users, 1 canteen(s), 3 menu items`
+
+### Task 2 — Neon Postgres connected
+**Built:** `.env` wired to the user's Neon project (ap-southeast-1, pooler endpoint), `.gitignore` added (node_modules + .env never committed). Schema + seed applied to the live DB.
+**Purpose:** Day-2 goal: a real database all 3 roles can log in against.
+**Files:** `.env` (not committed), `.gitignore` (new)
+
+### Task 3 — Two real bugs found & fixed by end-to-end testing
+**Built:**
+1. `db/schema.sql`: `payments` table referenced `orders` before `orders` was created (my Day-1b edit put it in the wrong spot) → moved below `order_items`. Also removed a leftover index on the deleted `wallet_txns` table.
+2. `db/seed.sql`: the pass_hash was a **fake placeholder** — no password matched it! Generated a real bcrypt hash of `test1234` for all 4 seed users. Also fixed invalid `LIMIT 1 UNION ALL` syntax (parenthesized each SELECT).
+
+**Purpose:** This is why Day 2 exists — broken seed data would have blocked everything downstream.
+**Files:** `db/schema.sql`, `db/seed.sql`
+**Test:** fresh `npm run db:init` succeeds; all logins below pass.
+
+### Task 4 — End-to-end verification (live Neon DB)
+**Proven by curl:**
+- health: `{"ok":true}`
+- admin@campus.test / test1234 → 200 + JWT ✅
+- owner@campus.test / test1234 → 200 + JWT ✅
+- stud1@campus.test / test1234 → 200 + JWT ✅
+- wrong password → `invalid email or password` (no enumeration) ✅
+- `GET /api/auth/me` with JWT → session restored ✅
+- `POST /api/auth/register` → 201, user created in Neon ✅
+- duplicate email → 409 `email already registered` ✅
+
+---
+
+**Next up (Day 3):** Cashfree create-order + Checkout SDK + webhook signature verification (no-wallet pay-per-order flow).
