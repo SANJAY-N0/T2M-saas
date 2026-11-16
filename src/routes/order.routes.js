@@ -107,7 +107,7 @@ router.get('/:id', authRequired, async (req, res, next) => {
       return res.status(403).json({ error: 'forbidden' });
     }
     const { rows: items } = await query(
-      `SELECT oi.qty, oi.price_paise_snapshot, m.name
+      `SELECT oi.menu_item_id, oi.qty, oi.price_paise_snapshot, m.name
          FROM order_items oi JOIN menu_items m ON m.id = oi.menu_item_id
         WHERE oi.order_id = $1`,
       [order.id]

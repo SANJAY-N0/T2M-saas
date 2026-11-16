@@ -84,3 +84,7 @@ CREATE INDEX IF NOT EXISTS idx_orders_canteen_day ON orders (canteen_id, placed_
 CREATE INDEX IF NOT EXISTS idx_orders_user        ON orders (user_id, placed_at DESC);
 CREATE INDEX IF NOT EXISTS idx_menu_canteen       ON menu_items (canteen_id);
 CREATE INDEX IF NOT EXISTS idx_payments_order     ON payments (order_id);
+
+-- UX fields ported from the old app (filters, categories, veg badges)
+ALTER TABLE menu_items ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAULT 'Main Course';
+ALTER TABLE menu_items ADD COLUMN IF NOT EXISTS is_veg BOOLEAN NOT NULL DEFAULT true;
