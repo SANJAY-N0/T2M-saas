@@ -73,4 +73,36 @@ Tracked alongside `BUILD-TRACKER.md` (the 15-day plan).
 
 ---
 
-**Next up (Day 3):** Cashfree create-order + Checkout SDK + webhook signature verification (no-wallet pay-per-order flow).
+## [2026-11-16] Day 3 — Cashfree UPI Payments (sandbox) 💳
+
+### Built: full pay-per-order money flow (no-wallet design)
+1. **`src/routes/order.routes.js` (new)** — minimal order creation: prices always read from the DB (never the client), stock/unavailable checks, daily token via `MAX+1` with unique-index race protection (retry on 23505), price snapshot into `order_items`. Day 6 upgrades this to the full one-transaction version.
+2. **`src/routes/payment.routes.js` (new)** —
+   - `POST /api/payments/create` {orderId} → creates Cashfree order (amount = order.total_paise / 100), stores `cashfree_order_id` on the order + a `payments` audit row, returns `payment_session_id` for the Checkout SDK.
+   - `POST /api/payments/webhook` (public) → verifies `x-webhook-signature` = base64(HMAC-SHA256(timestamp+rawBody, clientSecret)) with timing-safe compare; **invalid signature = 401, never processed**. On `PAYMENT_SUCCESS_WEBHOOK` → order becomes PAID (idempotent — repeats don't re-process), emits `order:paid` to Socket.io room `canteen:<id>`. Every webhook body is stored raw in `payments.raw_webhook` for audit.
+   - `GET /api/payments/status/:orderId` → student polls payment state.
+3. **`src/server.js`** — raw-body capture (`req.rawBody`) added, required for signature checks; order + payment routes mounted; old 501 order stub removed.
+
+### Config
+- Sandbox keys in `.env` (never committed): `CASHFREE_APP_ID=TEST…`, sandbox API URL, `x-api-version: 2023-08-01`.
+
+### Bugs hit & fixed during testing
+1. `CASHFREE_API_URL` missing from `.env` → `Failed to parse URL from undefined` → added.
+2. Wrong API version (2023-09-01 not in allowed list) → switched to `2023-08-01`.
+3. (Day-2 leftover) sandbox keys replace the prod keys pasted in chat — prod keys should be rotated since they appeared in chat.
+
+### Proof (live curl against sandbox)
+```
+✔ POST /api/orders            → order 1, token 1, ₹40.00 (4000 paise)
+✔ POST /api/payments/create   → cfOrderId ttm-1-…, paymentSessionId session_…
+✔ FORGED webhook signature    → HTTP 401, rejected
+✔ VALID webhook signature     → HTTP 200, order → PAID
+✔ GET /api/payments/status/1  → {"paymentStatus":"PAID"}
+✔ duplicate webhook replay    → HTTP 200, no double-processing
+```
+
+**Milestone: the money path works end-to-end on sandbox.** Frontend Checkout SDK integration comes with the frontend rebuild (Day 4–5).
+
+---
+
+**Next up (Day 4):** frontend Checkout SDK wiring + full place-order transaction (stock deduction inside one DB transaction).

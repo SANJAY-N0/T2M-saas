@@ -2,7 +2,7 @@
 
 Day 1  ✅ Scaffold + 7-table schema + 3-role JWT auth
 Day 2  ✅ DB live (Neon), seed data, verify login for all 3 roles
-Day 3  ☐ Cashfree sandbox top-up + webhook signature verification
+Day 3  ✅ Cashfree order payment + webhook signature verification (sandbox)
 Day 4  ☐ Wallet debit txn + double-spend protection + tests
 Day 5  ☐ Canteen/menu CRUD (owner) + student browse/cart
 Day 6  ☐ Place-order API (one transaction) + state machine endpoints
