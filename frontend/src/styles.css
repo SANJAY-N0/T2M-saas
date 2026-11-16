@@ -188,6 +188,10 @@ img { display: block; max-width: 100%; }
   color: var(--ink2); border-radius: 999px; padding: 4px 9px; font-size: 10.5px; font-weight: 700;
 }
 .mc-name { font-size: 14px; font-weight: 800; letter-spacing: -.01em; }
+.mc-desc {
+  font-size: 10.5px; color: var(--muted); line-height: 1.35; font-weight: 500;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
 .mc-loc { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 11px; font-weight: 600; }
 .mc-pills { display: flex; gap: 6px; flex-wrap: wrap; }
 .pill {
@@ -210,6 +214,38 @@ img { display: block; max-width: 100%; }
 }
 .stepper button { width: 26px; height: 26px; border-radius: 50%; background: #fff; color: var(--em-dark); display: grid; place-items: center; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
 .stepper span { min-width: 22px; text-align: center; font-weight: 800; font-size: 13px; color: var(--em-dark); }
+
+/* ─── categories + search screen ─────────────────────────────────────────── */
+.cat-row { display: flex; gap: 10px; overflow-x: auto; padding: 4px 16px 2px; scrollbar-width: none; }
+.cat-row::-webkit-scrollbar { display: none; }
+.cat-card {
+  flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  font-size: 11.5px; font-weight: 700; color: var(--ink2); min-width: 68px;
+}
+.cat-emoji { width: 54px; height: 54px; border-radius: 18px; display: grid; place-items: center; font-size: 24px; }
+.cat-card:active .cat-emoji { transform: scale(.94); }
+.search-screen { padding: 18px 16px 30px; min-height: 100dvh; }
+.search-screen .searchbar { margin-top: 12px; }
+.chip-nonveg { background: #e11d48; border-color: #e11d48; color: #fff; }
+.sort-chip {
+  flex: 0 0 auto; padding: 7px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+  border: 1px solid var(--line); background: #fff; color: var(--muted);
+}
+.sort-chip.sort-on { background: var(--em-soft); color: var(--em-dark); border-color: #cdebdd; }
+.popular-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 9px; }
+.popular-chip {
+  padding: 8px 13px; border-radius: 999px; background: #fff; border: 1px solid var(--line);
+  font-size: 12px; font-weight: 700; color: var(--ink2); box-shadow: var(--shadow);
+}
+.search-results { margin-top: 8px; display: flex; flex-direction: column; gap: 10px; }
+.search-result {
+  display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid var(--line);
+  border-radius: var(--r2xl); padding: 11px; box-shadow: var(--shadow);
+}
+.sr-desc {
+  font-size: 10.5px; color: var(--muted); line-height: 1.35; margin: 3px 0;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
 
 /* ─── dark floating confirm bar ──────────────────────────────────────────── */
 .confirm-bar {

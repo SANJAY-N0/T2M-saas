@@ -8,7 +8,7 @@ const router = express.Router();
 router.get('/:canteenId', async (req, res, next) => {
   try {
     const { rows } = await query(
-      `SELECT id, name, price_paise, stock_qty, image_url, category, is_veg
+      `SELECT id, name, price_paise, stock_qty, image_url, category, is_veg, description
          FROM menu_items
         WHERE canteen_id = $1 AND is_available = true AND stock_qty > 0
         ORDER BY id`,

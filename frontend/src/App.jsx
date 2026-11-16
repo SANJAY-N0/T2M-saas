@@ -174,7 +174,8 @@ function MealCard({ item, qty, onAdd, onRemove }) {
         <span className="mc-cat">{item.category || 'Menu'}</span>
       </div>
       <div className="mc-name">{item.name}</div>
-      <div className="mc-loc"><MapPin size={10} /> Hostel Block A Canteen</div>
+      {item.description && <div className="mc-desc">{item.description}</div>}
+      <div className="mc-loc"><MapPin size={10} /> {item.id % 2 ? 'Hostel Block A Canteen' : 'Hostel Block B Mess'}</div>
       <div className="mc-pills">
         <span className="pill s-paid">● Active</span>
         {low ? <span className="pill s-wait"><Flame size={9} /> {item.stock_qty} left</span>
@@ -199,7 +200,14 @@ const PlusIcon = () => <svg width="15" height="15" viewBox="0 0 24 24" fill="non
 const MinusIcon = () => <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M5 12h14" /></svg>;
 
 // ─── Home tab (AI Studio design) ────────────────────────────────────────────
-function HomeTab({ user, items, cart, add, remove, vegOnly, setVegOnly, goCart, canteenName }) {
+const CAT_META = {
+  Breakfast: { emoji: '☀️', color: '#fef3c7' },
+  Lunch: { emoji: '🍱', color: '#ffedd5' },
+  Snacks: { emoji: '🍟', color: '#dcfce7' },
+  Milkshakes: { emoji: '🥤', color: '#fce7f3' },
+};
+
+function HomeTab({ user, items, cart, add, remove, vegOnly, setVegOnly, goCart, canteenName, openSearch }) {
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('All');
   const categories = useMemo(
@@ -218,12 +226,25 @@ function HomeTab({ user, items, cart, add, remove, vegOnly, setVegOnly, goCart, 
 
         <div className="searchbar">
           <SearchIcon size={16} color="#8a939e" />
-          <input placeholder="Search your food..." value={q} onChange={(e) => setQ(e.target.value)} />
+          <input readOnly placeholder="Search pizza, sandwich, meals..." onClick={openSearch} />
           <button className={`veg-toggle ${vegOnly ? 'on' : ''}`} onClick={() => setVegOnly(!vegOnly)}>
             <Leaf size={11} /> {vegOnly ? 'VEG' : 'ALL'}
           </button>
         </div>
       </motion.div>
+
+      <div className="sec-head" style={{ marginTop: 16 }}>
+        <div className="section-title">Categories</div>
+        <button className="link" onClick={openSearch}>View all <ChevronRight size={13} /></button>
+      </div>
+      <div className="cat-row">
+        {Object.entries(CAT_META).map(([name, meta]) => (
+          <button key={name} className="cat-card" onClick={() => { setCat(name); document.getElementById('selection')?.scrollIntoView({ behavior: 'smooth' }); }}>
+            <span className="cat-emoji" style={{ background: meta.color }}>{meta.emoji}</span>
+            <span>{name}</span>
+          </button>
+        ))}
+      </div>
 
       <div className="chips" style={{ padding: '14px 0 0' }}>
         {['All', ...categories].map((c) => (
@@ -241,7 +262,7 @@ function HomeTab({ user, items, cart, add, remove, vegOnly, setVegOnly, goCart, 
         </button>
       </motion.div>
 
-      <div className="sec-head">
+      <div className="sec-head" id="selection">
         <div className="section-title">Today's Selection <span className="dot" /></div>
         <span className="sec-count">{shown.length} items available</span>
       </div>
@@ -546,6 +567,87 @@ function SettingsTab({ user, vegOnly, setVegOnly, goOrders, onLogout }) {
   );
 }
 
+// ─── Search screen (reference app) ──────────────────────────────────────────
+function SearchScreen({ items, cart, add, remove, onClose }) {
+  const [q, setQ] = useState('');
+  const [diet, setDiet] = useState('all'); // all | veg | nonveg
+  const [sort, setSort] = useState('recommended');
+  const popular = ['Dosa', 'Thali', 'Sandwich', 'Chicken', 'Milkshake'];
+
+  const shown = items
+    .filter((i) => !q || i.name.toLowerCase().includes(q.toLowerCase()) || i.description?.toLowerCase().includes(q.toLowerCase()))
+    .filter((i) => diet === 'all' || (diet === 'veg' ? i.is_veg : !i.is_veg))
+    .sort((a, b) => sort === 'price-low' ? a.price_paise - b.price_paise
+      : sort === 'price-high' ? b.price_paise - a.price_paise : a.id - b.id);
+
+  return (
+    <motion.div className="search-screen" initial={{ opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 18 }}>
+      <div className="detail-top">
+        <button className="backbtn" onClick={onClose}><ChevronRight size={18} style={{ transform: 'rotate(180deg)' }} /></button>
+        <div className="detail-title">Search</div>
+      </div>
+
+      <div className="searchbar">
+        <SearchIcon size={16} color="#8a939e" />
+        <input autoFocus placeholder="Search pizza, sandwich, meals..." value={q} onChange={(e) => setQ(e.target.value)} />
+        {q && <button className="p-1 text-slate-400" onClick={() => setQ('')}><X size={15} /></button>}
+      </div>
+
+      <div className="chips" style={{ padding: '14px 0 0' }}>
+        {[
+          ['all', 'All Food Items', null],
+          ['veg', 'VEG', <Leaf size={12} />],
+          ['nonveg', 'NON-VEG', <Flame size={12} color="#e11d48" />],
+        ].map(([id, label, icon]) => (
+          <button key={id} className={`chip ${diet === id ? 'chip-on' : ''} ${id === 'nonveg' && diet === id ? 'chip-nonveg' : ''}`}
+            onClick={() => setDiet(id)}>{icon} {label}</button>
+        ))}
+      </div>
+
+      <div className="chips" style={{ padding: '9px 0 0' }}>
+        {[['recommended', 'Recommended'], ['price-low', 'Price: Low to High'], ['price-high', 'Price: High to Low']].map(([id, label]) => (
+          <button key={id} className={`sort-chip ${sort === id ? 'sort-on' : ''}`} onClick={() => setSort(id)}>{label}</button>
+        ))}
+      </div>
+
+      {!q && (
+        <>
+          <div className="form-label" style={{ marginTop: 18 }}>Popular Searches</div>
+          <div className="popular-row">
+            {popular.map((p) => <button key={p} className="popular-chip" onClick={() => setQ(p)}>{p}</button>)}
+          </div>
+        </>
+      )}
+
+      <div className="sec-head" style={{ marginTop: 18 }}>
+        <div className="form-label">{q ? 'Search Results' : 'All Food Items'}</div>
+        <span className="sec-count">{shown.length} items available</span>
+      </div>
+      {(q || diet !== 'all') && <button className="link" style={{ marginBottom: 8 }} onClick={() => { setQ(''); setDiet('all'); }}>Clear Search</button>}
+
+      <div className="search-results">
+        {shown.map((it) => (
+          <div className="search-result" key={it.id}>
+            <FoodTile item={it} className="il-tile" />
+            <div className="il-body">
+              <div className="il-name">{it.name} {it.is_veg ? <Leaf size={10} className="veg-ic" /> : <Flame size={10} color="#e11d48" />}</div>
+              <div className="sr-desc">{it.description}</div>
+              <div className="il-qty">{it.category} · {rupees(it.price_paise)}</div>
+            </div>
+            {cart[it.id] ? (
+              <div className="stepper">
+                <button onClick={() => remove(it.id)}><MinusIcon /></button><span>{cart[it.id]}</span>
+                <button onClick={() => add(it.id)}><PlusIcon /></button>
+              </div>
+            ) : <button className="mc-add" onClick={() => add(it.id)}><PlusIcon /></button>}
+          </div>
+        ))}
+        {shown.length === 0 && <div className="empty"><SearchIcon size={34} /><p>No matching items found</p><span>Try another search or filter</span></div>}
+      </div>
+    </motion.div>
+  );
+}
+
 // ─── App root ───────────────────────────────────────────────────────────────
 const TABS = [
   { id: 'home', label: 'Home', icon: HomeIcon },
@@ -561,6 +663,7 @@ export default function App() {
   const [items, setItems] = useState([]);
   const [cart, setCart] = useState({});
   const [vegOnly, setVegOnly] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [error, setError] = useState('');
   const [returnPaid, setReturnPaid] = useState(null);
 
@@ -615,20 +718,23 @@ export default function App() {
                   onBack={() => setReturnPaid(null)} onLogout={logout} />
               ) : (
                 <>
-                  <div style={{ display: tab === 'home' ? 'block' : 'none' }}>
+                  <div style={{ display: tab === 'home' && !searchOpen ? 'block' : 'none' }}>
                     <HomeTab user={user} items={items} cart={cart} add={add} remove={remove}
                       vegOnly={vegOnly} setVegOnly={setVegOnly} goCart={() => setTab('cart')}
-                      canteenName="Hostel & Campus canteens" />
+                      openSearch={() => setSearchOpen(true)} canteenName="Hostel & Campus canteens" />
                   </div>
-                  <div style={{ display: tab === 'orders' ? 'block' : 'none' }}>
+                  {searchOpen && (
+                    <SearchScreen items={items} cart={cart} add={add} remove={remove} onClose={() => setSearchOpen(false)} />
+                  )}
+                  <div style={{ display: tab === 'orders' && !searchOpen ? 'block' : 'none' }}>
                     <OrdersTab add={add} goHome={() => setTab('home')} />
                   </div>
-                  <div style={{ display: tab === 'cart' ? 'block' : 'none' }}>
+                  <div style={{ display: tab === 'cart' && !searchOpen ? 'block' : 'none' }}>
                     <CartTab items={items} cart={cart} add={add} remove={remove} clear={() => setCart({})}
                       onPaid={({ orderId, tokenNo }) => { setReturnPaid({ orderId, tokenNo }); setCart({}); }}
                       setError={setError} />
                   </div>
-                  <div style={{ display: tab === 'settings' ? 'block' : 'none' }}>
+                  <div style={{ display: tab === 'settings' && !searchOpen ? 'block' : 'none' }}>
                     <SettingsTab user={user} vegOnly={vegOnly} setVegOnly={setVegOnly}
                       goOrders={() => setTab('orders')} onLogout={logout} />
                   </div>

@@ -88,3 +88,4 @@ CREATE INDEX IF NOT EXISTS idx_payments_order     ON payments (order_id);
 -- UX fields ported from the old app (filters, categories, veg badges)
 ALTER TABLE menu_items ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAULT 'Main Course';
 ALTER TABLE menu_items ADD COLUMN IF NOT EXISTS is_veg BOOLEAN NOT NULL DEFAULT true;
+ALTER TABLE menu_items ADD COLUMN IF NOT EXISTS description TEXT NOT NULL DEFAULT '';

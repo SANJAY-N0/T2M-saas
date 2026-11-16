@@ -26,7 +26,7 @@ router.get('/menu', async (req, res, next) => {
     const canteen = await myCanteen(req.user.sub);
     if (!canteen) return res.status(404).json({ error: 'no canteen for this owner' });
     const { rows } = await query(
-      `SELECT id, name, price_paise, stock_qty, is_available, image_url, category, is_veg
+      `SELECT id, name, price_paise, stock_qty, is_available, image_url, category, is_veg, description
          FROM menu_items WHERE canteen_id = $1 ORDER BY id`,
       [canteen.id]
     );
@@ -43,11 +43,11 @@ router.post('/menu', async (req, res, next) => {
     if (!PRICES.price_paise(b.price_paise)) return res.status(400).json({ error: 'price_paise must be a positive integer (paise!)' });
     if (!PRICES.stock_qty(b.stock_qty ?? 50)) return res.status(400).json({ error: 'invalid stock_qty' });
     const { rows } = await query(
-      `INSERT INTO menu_items (canteen_id, name, price_paise, stock_qty, category, is_veg, is_available)
-       VALUES ($1, $2, $3, $4, $5, $6, true)
+      `INSERT INTO menu_items (canteen_id, name, price_paise, stock_qty, category, is_veg, description, is_available)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, true)
        RETURNING *`,
       [canteen.id, b.name.trim(), b.price_paise, b.stock_qty ?? 50,
-       (b.category || 'Main Course').trim(), b.is_veg !== false]
+       (b.category || 'Main Course').trim(), b.is_veg !== false, String(b.description || '').slice(0, 300)]
     );
     res.status(201).json({ item: rows[0] });
   } catch (err) { next(err); }
@@ -84,6 +84,7 @@ router.put('/menu/:itemId', async (req, res, next) => {
     }
     if (b.category !== undefined) { sets.push(`category = $${sets.length + 1}`); vals.push(String(b.category).trim()); }
     if (b.is_veg !== undefined) { sets.push(`is_veg = $${sets.length + 1}`); vals.push(Boolean(b.is_veg)); }
+    if (b.description !== undefined) { sets.push(`description = $${sets.length + 1}`); vals.push(String(b.description).slice(0, 300)); }
     if (!sets.length) return res.status(400).json({ error: 'nothing to update' });
 
     vals.push(own[0].id);

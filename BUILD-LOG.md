@@ -128,3 +128,19 @@ Tracked alongside `BUILD-TRACKER.md` (the 15-day plan).
 
 ### Verify
 - esbuild compiles App.jsx + OwnerApp.jsx clean; Vite hot-reload no errors; frontend HTTP 200; menu API returns 4 items.
+
+## Port A1 — Reference-site catalog + discovery (2026-11-16)
+The user asked to fully base the app on https://dreamy-chimera-4e771c.netlify.app/ (the site the 10 screenshots came from). Scoped to ALL student features, Cashfree kept.
+
+### Changes
+- `db/schema.sql`: new `menu_items.description` column.
+- `db/seed.sql`: full 15-item reference catalog (names, prices in paise, categories Breakfast/Lunch/Snacks/Milkshakes, veg flags, descriptions) — idempotent; old "Veg Sandwich" renamed to "Vegetable Sandwich"; image_url left NULL (emoji tiles now, Cloudinary later).
+- `src/routes/menu.routes.js`, `src/routes/owner.routes.js`: description exposed/accepted in menu APIs.
+- `frontend/src/App.jsx`: Categories row (☀️ Breakfast / 🍱 Lunch / 🍟 Snacks / 🥤 Milkshakes) on Home; meal card descriptions + hostel-location alternation; new full Search screen (auto-focus input, All/VEG/NON-VEG filters, Recommended/Price Low-High/Price High-Low sorting, Popular Searches chips, Clear Search, results with descriptions and add/stepper). Search opens by tapping the Home search bar.
+- `frontend/src/styles.css`: styles for all new elements.
+
+### Bugs hit & fixed
+- `description` column initially missing at runtime because `db-init.js` is a manual npm script (`npm run db:init`), not auto-run on server start. Ran it explicitly; documented.
+
+### Verify
+- API: 17 menu items (15 reference + Chai + Samosa), all descriptions present; esbuild clean; browser screenshot of Home verified visually (categories, banner, cards, pill nav).
