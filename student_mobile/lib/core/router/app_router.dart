@@ -10,7 +10,10 @@ import '../../features/favorites/presentation/favorites_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/menu/presentation/explore_screen.dart';
 import '../../features/orders/presentation/orders_screen.dart';
+import '../../features/profile/presentation/change_password_screen.dart';
+import '../../features/profile/presentation/edit_profile_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
+import '../../features/settings/presentation/settings_screen.dart';
 import 'app_shell.dart';
 import 'route_paths.dart';
 
@@ -63,7 +66,24 @@ final appRouterProvider = Provider<GoRouter>((Ref ref) {
           ),
           StatefulShellBranch(
             routes: <RouteBase>[
-              GoRoute(path: RoutePaths.profile, builder: (_, _) => const ProfileScreen()),
+              GoRoute(
+                path: RoutePaths.profile,
+                builder: (_, _) => const ProfileScreen(),
+                routes: <RouteBase>[
+                  GoRoute(
+                    path: 'edit',
+                    builder: (_, _) => const EditProfileScreen(),
+                  ),
+                  GoRoute(
+                    path: 'password',
+                    builder: (_, _) => const ChangePasswordScreen(),
+                  ),
+                ],
+              ),
+              GoRoute(
+                path: RoutePaths.settings,
+                builder: (_, _) => const SettingsScreen(),
+              ),
             ],
           ),
         ],

@@ -16,6 +16,8 @@ abstract final class RoutePaths {
   static const String checkout = '/checkout';
   static const String notifications = '/notifications';
   static const String settings = '/settings';
+  static const String profileEdit = '/profile/edit';
+  static const String changePassword = '/profile/password';
 
   static String foodDetails(String id) => '/foods/$id';
   static String orderDetails(String id) => '/orders/$id';

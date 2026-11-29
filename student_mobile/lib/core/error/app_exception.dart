@@ -41,3 +41,11 @@ final class ServerException extends AppException {
 final class UnknownException extends AppException {
   const UnknownException([super.message = 'Something went wrong. Please try again.']);
 }
+
+/// Raised by repository methods whose backend endpoint is not deployed yet.
+/// The UI reports this honestly instead of faking a successful save.
+final class UnimplementedException extends AppException {
+  const UnimplementedException([
+    super.message = 'This feature is not available on the server yet.',
+  ]);
+}

@@ -2,14 +2,15 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/error/app_exception.dart';
 import '../../../core/network/auth_event_bus.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/storage/secure_token_storage.dart';
 import '../domain/auth_state.dart';
+import '../domain/auth_user.dart';
+import 'auth_providers.dart';
 
-/// Owns authentication state. UI never reads/writes tokens directly.
-///
-/// Phase 1: restores from stored token only. Phase 2 will validate the token
-/// against `GET /auth/me` and implement real login/logout on this same API.
+/// Owns the session. UI never reads/writes tokens directly.
 class AuthController extends Notifier<AuthState> {
   late final StreamSubscription<AuthEvent> _subscription;
 
@@ -25,23 +26,38 @@ class AuthController extends Notifier<AuthState> {
     return AuthState.unknown;
   }
 
+  /// Boot restore: token from secure storage, then validate with `/auth/me`.
   Future<void> restoreSession() async {
-    final String? token = await ref.read(tokenStorageProvider).readToken();
+    final TokenStorage storage = ref.read(tokenStorageProvider);
+    final String? token = await storage.readToken();
     if (token == null || token.isEmpty) {
       state = AuthState.unauthenticated;
       return;
     }
-    // Phase 2 replaces this with a /auth/me round-trip.
-    state = AuthState.unauthenticated;
+
+    try {
+      final AuthUser user = await ref.read(authRepositoryProvider).currentUser();
+      state = AuthState.authenticated(user);
+    } on UnauthorizedException catch (_) {
+      await storage.clearToken();
+      state = AuthState.unauthenticated;
+    } on NetworkException catch (_) {
+      // Do not log a student out because of a flaky connection. The next
+      // protected request will still be rejected by the backend if invalid.
+      state = AuthState.authenticatedOffline;
+    } on AppException catch (_) {
+      await storage.clearToken();
+      state = AuthState.unauthenticated;
+    }
   }
 
-  Future<void> signIn({
+  /// Called by LoginController/RegisterController after a successful response.
+  Future<void> completeSignIn({
     required String token,
-    required String userId,
-    String? userName,
+    required AuthUser user,
   }) async {
     await ref.read(tokenStorageProvider).saveToken(token);
-    state = AuthState.authenticated(userId: userId, userName: userName);
+    state = AuthState.authenticated(user);
   }
 
   Future<void> signOut() async {

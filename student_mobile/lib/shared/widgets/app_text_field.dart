@@ -13,6 +13,7 @@ class AppTextField extends StatelessWidget {
     this.suffixIcon,
     this.maxLines = 1,
     this.enabled = true,
+    this.textInputAction,
     this.onChanged,
   });
 
@@ -25,6 +26,7 @@ class AppTextField extends StatelessWidget {
   final Widget? suffixIcon;
   final int maxLines;
   final bool enabled;
+  final TextInputAction? textInputAction;
   final ValueChanged<String>? onChanged;
 
   @override
@@ -39,6 +41,7 @@ class AppTextField extends StatelessWidget {
         obscureText: obscureText,
         maxLines: maxLines,
         enabled: enabled,
+        textInputAction: textInputAction,
         onChanged: onChanged,
         decoration: InputDecoration(
           labelText: label,
