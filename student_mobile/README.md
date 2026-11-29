@@ -6,20 +6,25 @@ Express/Postgres/Socket.io backend as the PWA in `../frontend`.
 See `../docs/ARCHITECTURE.md` (one level above `canteen-saas`) for the full
 architecture, API contract, and roadmap.
 
-## Current status: Phase 1 — Foundation ✅
+## Current status: Phase 2 — Authentication & Profile ✅
 
 Implemented:
 - Folder architecture (`core`, `features`, `shared`) with inward dependencies
 - Design tokens, light/dark themes, reusable design-system widgets
-- `go_router` with 5-tab `StatefulShellRoute` and auth guard
+- `go_router` with 5-tab `StatefulShellRoute`, auth guard, profile sub-routes
 - Dio client + auth/error interceptors, typed `AppException` mapping
 - Secure token storage + non-sensitive preferences abstraction
 - Socket.io client wrapper (backend rooms are still a gap)
 - Riverpod infrastructure providers and auth state controller
-- 21 unit/widget tests; `flutter analyze` clean
+- Real login + registration against `/api/auth/*`, session restore via
+  `/auth/me`, logout, profile view/edit, change password, theme settings
+- 34 unit/widget tests; `flutter analyze` clean
 
-Not implemented yet: all business features (login form, menu, cart, ordering,
-tracking, receipt, etc.). Placeholder screens are explicit about this.
+Honest placeholders: profile fields the backend does not expose yet render as
+`—`, and edit/password actions report the missing server endpoint instead of
+faking success.
+
+Not implemented yet: food discovery, cart, ordering, tracking, receipt, etc.
 
 ## Run locally
 
