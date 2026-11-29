@@ -1,0 +1,43 @@
+/// Typed failures so UI can render specific messages/retry actions instead of
+/// generic "something went wrong" strings.
+sealed class AppException implements Exception {
+  const AppException(this.message, {this.statusCode});
+
+  final String message;
+  final int? statusCode;
+
+  @override
+  String toString() => '$runtimeType: $message';
+}
+
+final class NetworkException extends AppException {
+  const NetworkException([super.message = 'No internet connection. Please try again.']);
+}
+
+final class UnauthorizedException extends AppException {
+  const UnauthorizedException([super.message = 'Your session has expired. Please sign in again.']);
+}
+
+final class ForbiddenException extends AppException {
+  const ForbiddenException([super.message = 'You do not have access to this.']);
+}
+
+final class NotFoundException extends AppException {
+  const NotFoundException([super.message = 'The requested item was not found.']);
+}
+
+final class ConflictException extends AppException {
+  const ConflictException(super.message, {super.statusCode});
+}
+
+final class ValidationException extends AppException {
+  const ValidationException(super.message, {super.statusCode});
+}
+
+final class ServerException extends AppException {
+  const ServerException([super.message = 'Something went wrong on our side. Please try again.']);
+}
+
+final class UnknownException extends AppException {
+  const UnknownException([super.message = 'Something went wrong. Please try again.']);
+}

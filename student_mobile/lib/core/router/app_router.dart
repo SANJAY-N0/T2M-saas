@@ -1,0 +1,73 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../features/auth/application/auth_controller.dart';
+import '../../features/auth/domain/auth_state.dart';
+import '../../features/auth/presentation/login_screen.dart';
+import '../../features/auth/presentation/splash_screen.dart';
+import '../../features/favorites/presentation/favorites_screen.dart';
+import '../../features/home/presentation/home_screen.dart';
+import '../../features/menu/presentation/explore_screen.dart';
+import '../../features/orders/presentation/orders_screen.dart';
+import '../../features/profile/presentation/profile_screen.dart';
+import 'app_shell.dart';
+import 'route_paths.dart';
+
+/// Router is provided through Riverpod so the auth guard can read session
+/// state without a BuildContext and tests can override it.
+final appRouterProvider = Provider<GoRouter>((Ref ref) {
+  return GoRouter(
+    initialLocation: RoutePaths.splash,
+    debugLogDiagnostics: false,
+    redirect: (BuildContext context, GoRouterState state) {
+      final AuthStatus status = ref.read(authControllerProvider).status;
+      final bool atSplash = state.matchedLocation == RoutePaths.splash;
+      final bool atLogin = state.matchedLocation == RoutePaths.login;
+
+      if (status == AuthStatus.unknown) return null;
+      if (status == AuthStatus.unauthenticated && !atLogin && !atSplash) {
+        return RoutePaths.login;
+      }
+      if (status == AuthStatus.authenticated && (atLogin || atSplash)) {
+        return RoutePaths.home;
+      }
+      return null;
+    },
+    routes: <RouteBase>[
+      GoRoute(path: RoutePaths.splash, builder: (_, _) => const SplashScreen()),
+      GoRoute(path: RoutePaths.login, builder: (_, _) => const LoginScreen()),
+      StatefulShellRoute.indexedStack(
+        builder: (BuildContext context, GoRouterState state, StatefulNavigationShell shell) =>
+            AppShell(navigationShell: shell),
+        branches: <StatefulShellBranch>[
+          StatefulShellBranch(
+            routes: <RouteBase>[
+              GoRoute(path: RoutePaths.home, builder: (_, _) => const HomeScreen()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: <RouteBase>[
+              GoRoute(path: RoutePaths.explore, builder: (_, _) => const ExploreScreen()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: <RouteBase>[
+              GoRoute(path: RoutePaths.orders, builder: (_, _) => const OrdersScreen()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: <RouteBase>[
+              GoRoute(path: RoutePaths.favorites, builder: (_, _) => const FavoritesScreen()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: <RouteBase>[
+              GoRoute(path: RoutePaths.profile, builder: (_, _) => const ProfileScreen()),
+            ],
+          ),
+        ],
+      ),
+    ],
+  );
+});
