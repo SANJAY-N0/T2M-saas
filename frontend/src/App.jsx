@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { api, setToken, clearToken, getToken } from './api.js';
 import OwnerApp from './OwnerApp.jsx';
+import StudentApp from './StudentApp.jsx';
 
 const rupees = (paise) => `₹${(paise / 100).toFixed(2)}`;
 
@@ -712,62 +713,10 @@ export default function App() {
             <div className="auth"><div className="auth-logo">🛠️</div><p className="muted">Admin dashboard arrives on Day 10.</p>
               <button className="link" onClick={logout}>Logout</button></div>
           ) : (
-            <div className="shell">
-              {returnPaid ? (
-                <PaidScreen tokenNo={returnPaid.tokenNo} orderId={returnPaid.orderId}
-                  onBack={() => setReturnPaid(null)} onLogout={logout} />
-              ) : (
-                <>
-                  <div style={{ display: tab === 'home' && !searchOpen ? 'block' : 'none' }}>
-                    <HomeTab user={user} items={items} cart={cart} add={add} remove={remove}
-                      vegOnly={vegOnly} setVegOnly={setVegOnly} goCart={() => setTab('cart')}
-                      openSearch={() => setSearchOpen(true)} canteenName="Hostel & Campus canteens" />
-                  </div>
-                  {searchOpen && (
-                    <SearchScreen items={items} cart={cart} add={add} remove={remove} onClose={() => setSearchOpen(false)} />
-                  )}
-                  <div style={{ display: tab === 'orders' && !searchOpen ? 'block' : 'none' }}>
-                    <OrdersTab add={add} goHome={() => setTab('home')} />
-                  </div>
-                  <div style={{ display: tab === 'cart' && !searchOpen ? 'block' : 'none' }}>
-                    <CartTab items={items} cart={cart} add={add} remove={remove} clear={() => setCart({})}
-                      onPaid={({ orderId, tokenNo }) => { setReturnPaid({ orderId, tokenNo }); setCart({}); }}
-                      setError={setError} />
-                  </div>
-                  <div style={{ display: tab === 'settings' && !searchOpen ? 'block' : 'none' }}>
-                    <SettingsTab user={user} vegOnly={vegOnly} setVegOnly={setVegOnly}
-                      goOrders={() => setTab('orders')} onLogout={logout} />
-                  </div>
-
-                  {cartItems > 0 && tab !== 'cart' && (
-                    <motion.div className="confirm-bar" initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
-                      <div className="cb-count">{cartItems}</div>
-                      <div className="cb-info">
-                        <div className="cb-label">{cartItems === 1 ? '1 ITEM ADDED' : `${cartItems} ITEMS ADDED`}</div>
-                        <div className="cb-amt">{rupees(cartAmount)}</div>
-                      </div>
-                      <button className="cb-btn" onClick={() => setTab('cart')}>
-                        CONFIRM ORDER <ArrowRight size={14} />
-                      </button>
-                    </motion.div>
-                  )}
-
-                  <nav className="bottomnav">
-                    {TABS.map((t) => (
-                      <button key={t.id}
-                        className={`navbtn ${tab === t.id ? `active ${t.id === 'cart' ? 'cart-active' : ''}` : ''}`}
-                        onClick={() => setTab(t.id)}>
-                        <span className={`nav-ic ${t.id === 'cart' ? 'cart-ic' : ''}`}>
-                          <t.icon size={19} />
-                          {t.id === 'cart' && cartItems > 0 && <span className="cart-badge">{cartItems}</span>}
-                        </span>
-                        {t.label}
-                      </button>
-                    ))}
-                  </nav>
-                </>
-              )}
-            </div>
+            <StudentApp user={user} items={items} cart={cart} setCart={setCart}
+              vegOnly={vegOnly} setVegOnly={setVegOnly} onLogout={logout}
+              error={error} setError={setError} returnPaid={returnPaid}
+              onPaidDismiss={() => setReturnPaid(null)} />
           )}
         </motion.div>
       )}

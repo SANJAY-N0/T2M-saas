@@ -144,3 +144,46 @@ The user asked to fully base the app on https://dreamy-chimera-4e771c.netlify.ap
 
 ### Verify
 - API: 17 menu items (15 reference + Chai + Samosa), all descriptions present; esbuild clean; browser screenshot of Home verified visually (categories, banner, cards, pill nav).
+
+## Port A2 — TTM v3 student UI + spotlight nav (2026-11-29)
+**Goal:** Replace the student/customer UI with the approved version-3 design from
+`https://github.com/SANJAY-N0/TTM.git`, fix messy text spacing, and switch to the
+dark spotlight pill navigation from the user's reference image.
+
+### Files changed
+- `frontend/index.html` — Tailwind CDN with v3 config (font scale, darkMode class,
+  preflight off), Inter font, theme-color #e14b18, hidden scrollbars, print rules,
+  global line-height + input reset (fixes browser default black input borders).
+- `frontend/src/StudentApp.jsx` (new, ~900 lines) — full v3 student UI:
+  - Home: sticky greeting header with report link + notification bell + profile,
+    search bar with VEG/NON-VEG pills, Categories row, Campus Cafe banner,
+    2-col food cards with Unsplash fallback photos, stock pills, steppers,
+    dark floating cart bar with amber Confirm button.
+  - Search screen: autofocus input, diet + sort chips, popular searches, results.
+  - Meal detail bottom sheet: photo, rating, prep stats, quantity, Add to cart.
+  - Checkout: student/canteen card, item rows, fixed swipe-to-pay panel,
+    processing / success / failed / pending payment states.
+  - Orders: active order cards, live status tracker, order details, thermal
+    receipt with print, cancellation with reasons + REF number, star rating.
+  - Settings: full-screen Flutter-style page with 10 sub-screens, switches,
+    theme toggle, grouped rose-accent sections.
+  - Profile tab for the nav's user icon.
+  - Navigation: dark spotlight pill (home · orders · +cart · profile · settings)
+    matching the user's image, center + highlighted with cart badge.
+- `frontend/src/App.jsx` — student role now renders `StudentApp` (owner/admin unchanged).
+
+### Fixes
+- Text spacing: global line-height, `leading-snug`/`leading-relaxed` on stacked
+  labels, item-row `space-y-1`, pay-panel raised above nav, footer labels no longer clipped.
+- Grammar: "1 ITEMS" → "1 ITEM".
+- Removed UA default input borders caused by Tailwind preflight being disabled.
+
+### Verify
+- `npm run build`: clean (2533 modules).
+- Browser at 420px: Home, Search, Meal sheet, Checkout, Orders, Settings, new nav
+  all render correctly (verified via screenshots).
+
+### Honest notes
+- Cancellation is client-side only (no backend cancel endpoint yet); Day 6 transaction
+  hardening + cancel API still pending.
+- Payment still uses Cashfree sandbox via existing real APIs; no mock data added.

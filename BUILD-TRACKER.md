@@ -21,3 +21,10 @@ Day 15 ☐ Pilot: 1 canteen + 20 students (buffer day)
 - Wallet debit + order = ONE DB transaction (SELECT ... FOR UPDATE)
 - Never trust Cashfree redirect alone — verify webhook signature
 - No new features after Day 10 (feature freeze)
+
+## Progress notes (2026-11-29)
+- Day 4 ✅ (repurposed: Cashfree checkout UI, no wallet per locked decision)
+- Day 5 ✅ (owner console) + Day 5b ✅ (design port) + Port A1 ✅ (reference catalog)
+- Port A2 ✅ — TTM v3 student UI, spotlight nav, all screens listed in BUILD-LOG
+- Day 6 ☐ — transaction hardening (SELECT ... FOR UPDATE), real QR/token, cancel API,
+  Socket.io live tracking (UI shells now exist; backend wiring pending)
