@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/router/route_paths.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../canteen/application/canteen_controller.dart';
 import '../application/auth_controller.dart';
 import '../domain/auth_state.dart';
 
@@ -20,6 +21,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(authControllerProvider.notifier).restoreSession();
+      ref.read(selectedCanteenIdProvider.notifier).restore();
     });
   }
 

@@ -6,7 +6,7 @@ Express/Postgres/Socket.io backend as the PWA in `../frontend`.
 See `../docs/ARCHITECTURE.md` (one level above `canteen-saas`) for the full
 architecture, API contract, and roadmap.
 
-## Current status: Phase 2 — Authentication & Profile ✅
+## Current status: Phase 3 — Food Discovery ✅
 
 Implemented:
 - Folder architecture (`core`, `features`, `shared`) with inward dependencies
@@ -18,13 +18,19 @@ Implemented:
 - Riverpod infrastructure providers and auth state controller
 - Real login + registration against `/api/auth/*`, session restore via
   `/auth/me`, logout, profile view/edit, change password, theme settings
-- 34 unit/widget tests; `flutter analyze` clean
+- Food discovery: Home dashboard, canteen selection, today's menu, local
+  category filtering, food details, debounced search
+- 48 unit/widget tests; `flutter analyze` clean
+
+Backend additions on this branch (`src/routes/discovery.routes.js`):
+`GET /api/canteens`, `/api/canteens/:id`, `/api/categories`, `/api/foods`,
+`/api/foods/:id`, with canteen open/closed computed from the server clock.
 
 Honest placeholders: profile fields the backend does not expose yet render as
-`—`, and edit/password actions report the missing server endpoint instead of
-faking success.
+`—`; edit/password actions report the missing endpoint; cart/favorite actions
+in food details are explicitly marked as later phases.
 
-Not implemented yet: food discovery, cart, ordering, tracking, receipt, etc.
+Not implemented yet: cart, checkout, ordering, tracking, receipt, etc.
 
 ## Run locally
 

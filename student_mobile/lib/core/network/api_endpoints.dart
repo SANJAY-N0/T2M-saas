@@ -9,12 +9,12 @@ abstract final class ApiEndpoints {
   static const String changePassword = '/students/change-password'; // TODO(gap)
 
   // Canteens & menu
-  static const String canteens = '/canteens'; // TODO(gap)
-  static const String categories = '/categories'; // TODO(gap)
+  static const String canteens = '/canteens';
+  static const String categories = '/categories';
   static const String cartValidate = '/cart/validate'; // TODO(gap)
-  static String canteen(int id) => '/canteens/$id'; // TODO(gap)
+  static String canteen(int id) => '/canteens/$id';
   static String menu(int canteenId) => '/menu/$canteenId';
-  static String food(int id) => '/foods/$id'; // TODO(gap)
+  static String food(int id) => '/foods/$id';
   static String foods({int? canteenId, String? category, String? query}) {
     final Map<String, String> params = <String, String>{};
     if (canteenId != null) params['canteenId'] = '$canteenId';
@@ -23,7 +23,7 @@ abstract final class ApiEndpoints {
     final String queryString = params.entries
         .map((MapEntry<String, String> entry) => '${entry.key}=${Uri.encodeComponent(entry.value)}')
         .join('&');
-    return '/foods${queryString.isEmpty ? '' : '?$queryString'}'; // TODO(gap)
+    return '/foods${queryString.isEmpty ? '' : '?$queryString'}';
   }
 
   // Orders & payments

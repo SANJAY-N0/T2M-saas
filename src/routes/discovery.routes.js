@@ -1,0 +1,151 @@
+// Read-only discovery endpoints for the Flutter student app.
+// These are additive: they do not change any existing auth/order/payment route.
+const express = require('express');
+const { query } = require('../db');
+
+const router = express.Router();
+
+// Canteen hours are stored in local wall-clock TIME. Use the college clock,
+// never the phone's clock, to decide open/closed and ordering availability.
+function collegeClock() {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: process.env.COLLEGE_TIMEZONE || 'Asia/Kolkata',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date());
+  const hour = parts.find((p) => p.type === 'hour').value;
+  const minute = parts.find((p) => p.type === 'minute').value;
+  return `${hour}:${minute}`;
+}
+
+function between(now, opens, closes) {
+  const start = String(opens).slice(0, 5);
+  const end = String(closes).slice(0, 5);
+  if (start <= end) return now >= start && now < end; // same-day hours
+  return now >= start || now < end; // crosses midnight
+}
+
+function canteenView(row, now) {
+  const isOpen = between(now, row.opens_at, row.closes_at);
+  return {
+    id: row.id,
+    campus_id: row.campus_id,
+    name: row.name,
+    location: null, // schema has no canteen location column yet
+    is_active: row.is_active,
+    opens_at: String(row.opens_at).slice(0, 5),
+    closes_at: String(row.closes_at).slice(0, 5),
+    is_open: isOpen,
+    ordering_enabled: isOpen && row.is_active,
+    food_availability: Number(row.available_count) > 0 ? 'available' : 'unavailable',
+    available_item_count: Number(row.available_count),
+    estimated_prep_minutes: null, // not stored yet; surfaced honestly as null
+    image_url: null,
+  };
+}
+
+const CANTEEN_SELECT = `
+  SELECT c.id, c.campus_id, c.name, c.is_active, c.opens_at, c.closes_at,
+         COUNT(m.id) FILTER (WHERE m.is_available = true AND m.stock_qty > 0) AS available_count
+    FROM canteens c
+    LEFT JOIN menu_items m ON m.canteen_id = c.id
+   WHERE c.is_active = true
+   GROUP BY c.id
+   ORDER BY c.id`;
+
+// GET /api/canteens
+router.get('/canteens', async (req, res, next) => {
+  try {
+    const { rows } = await query(CANTEEN_SELECT);
+    const now = collegeClock();
+    res.json({ canteens: rows.map((row) => canteenView(row, now)) });
+  } catch (err) { next(err); }
+});
+
+// GET /api/canteens/:id
+router.get('/canteens/:id', async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const { rows } = await query(
+      `${CANTEEN_SELECT.replace('WHERE c.is_active = true', 'WHERE c.is_active = true AND c.id = $1')}`,
+      [id],
+    );
+    if (!rows[0]) return res.status(404).json({ error: 'canteen not found' });
+    res.json({ canteen: canteenView(rows[0], collegeClock()) });
+  } catch (err) { next(err); }
+});
+
+function foodView(row) {
+  return {
+    id: row.id,
+    canteen_id: row.canteen_id,
+    name: row.name,
+    description: row.description || '',
+    price_paise: row.price_paise,
+    category: row.category || 'Other',
+    image_url: row.image_url || null,
+    is_veg: row.is_veg,
+    is_available: row.is_available,
+    stock_qty: row.stock_qty,
+    rating_avg: null, // ratings table not deployed yet
+    rating_count: 0,
+    prep_minutes: null,
+  };
+}
+
+const FOOD_SELECT = `
+  SELECT id, canteen_id, name, price_paise, stock_qty, image_url,
+         category, is_veg, description, is_available
+    FROM menu_items`;
+
+// GET /api/categories?canteenId=1
+router.get('/categories', async (req, res, next) => {
+  try {
+    const canteenId = Number(req.query.canteenId) || 1;
+    const { rows } = await query(
+      `SELECT category, COUNT(*)::int AS item_count
+         FROM menu_items
+        WHERE canteen_id = $1 AND is_available = true AND stock_qty > 0
+        GROUP BY category ORDER BY category`,
+      [canteenId],
+    );
+    res.json({
+      canteenId,
+      categories: rows.map((row) => ({ name: row.category, itemCount: row.item_count })),
+    });
+  } catch (err) { next(err); }
+});
+
+// GET /api/foods?canteenId=&category=&q=
+router.get('/foods', async (req, res, next) => {
+  try {
+    const canteenId = Number(req.query.canteenId) || 1;
+    const clauses = ['canteen_id = $1', 'is_available = true', 'stock_qty > 0'];
+    const params = [canteenId];
+    if (req.query.category && String(req.query.category).toLowerCase() !== 'all') {
+      params.push(String(req.query.category));
+      clauses.push(`category = $${params.length}`);
+    }
+    if (req.query.q && String(req.query.q).trim()) {
+      params.push(`%${String(req.query.q).trim()}%`);
+      clauses.push(`(name ILIKE $${params.length} OR description ILIKE $${params.length})`);
+    }
+    const { rows } = await query(
+      `${FOOD_SELECT} WHERE ${clauses.join(' AND ')} ORDER BY id`,
+      params,
+    );
+    res.json({ canteenId, items: rows.map(foodView) });
+  } catch (err) { next(err); }
+});
+
+// GET /api/foods/:id
+router.get('/foods/:id', async (req, res, next) => {
+  try {
+    const { rows } = await query(`${FOOD_SELECT} WHERE id = $1`, [Number(req.params.id)]);
+    if (!rows[0]) return res.status(404).json({ error: 'food not found' });
+    res.json({ item: foodView(rows[0]) });
+  } catch (err) { next(err); }
+});
+
+module.exports = router;

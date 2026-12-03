@@ -6,9 +6,13 @@ import '../../features/auth/application/auth_controller.dart';
 import '../../features/auth/domain/auth_state.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/splash_screen.dart';
+import '../../features/canteen/presentation/canteen_selection_screen.dart';
 import '../../features/favorites/presentation/favorites_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/menu/presentation/explore_screen.dart';
+import '../../features/menu/presentation/food_details_screen.dart';
+import '../../features/menu/presentation/menu_screen.dart';
+import '../../features/menu/presentation/search_screen.dart';
 import '../../features/orders/presentation/orders_screen.dart';
 import '../../features/profile/presentation/change_password_screen.dart';
 import '../../features/profile/presentation/edit_profile_screen.dart';
@@ -47,6 +51,18 @@ final appRouterProvider = Provider<GoRouter>((Ref ref) {
           StatefulShellBranch(
             routes: <RouteBase>[
               GoRoute(path: RoutePaths.home, builder: (_, _) => const HomeScreen()),
+              GoRoute(
+                path: RoutePaths.canteens,
+                builder: (_, _) => const CanteenSelectionScreen(),
+              ),
+              GoRoute(path: RoutePaths.menu, builder: (_, _) => const MenuScreen()),
+              GoRoute(path: RoutePaths.search, builder: (_, _) => const SearchScreen()),
+              GoRoute(
+                path: '/foods/:id',
+                builder: (_, GoRouterState state) => FoodDetailsScreen(
+                  foodId: state.pathParameters['id'] ?? '',
+                ),
+              ),
             ],
           ),
           StatefulShellBranch(
