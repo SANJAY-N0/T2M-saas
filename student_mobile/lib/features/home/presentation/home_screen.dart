@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/router/route_paths.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/app_snackbar.dart';
 import '../../../shared/widgets/category_chip.dart';
@@ -15,6 +16,7 @@ import '../../auth/application/auth_controller.dart';
 import '../../canteen/application/canteen_controller.dart';
 import '../../canteen/domain/canteen.dart';
 import '../../menu/application/menu_controller.dart';
+import '../../notifications/application/notification_controller.dart';
 import '../../menu/domain/food_item.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -23,6 +25,7 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final String? name = ref.watch(authControllerProvider).userName;
+    final int unread = ref.watch(unreadCountProvider);
     final int canteenId = ref.watch(selectedCanteenIdProvider);
     final AsyncValue<Canteen?> canteen = ref.watch(selectedCanteenProvider);
     final AsyncValue<List<FoodItem>> menu = ref.watch(menuProvider(canteenId));
@@ -45,10 +48,30 @@ class HomeScreen extends ConsumerWidget {
             tooltip: 'Cart',
             onPressed: () => context.push(RoutePaths.cart),
           ),
-          IconButton(
-            icon: const Icon(Icons.notifications_none),
-            tooltip: 'Notifications',
-            onPressed: () => AppSnackbar.show(context, 'Notifications arrive in Phase 5'),
+          Stack(
+            children: <Widget>[
+              IconButton(
+                icon: const Icon(Icons.notifications_none),
+                tooltip: 'Notifications',
+                onPressed: () => context.push(RoutePaths.notifications),
+              ),
+              if (unread > 0)
+                Positioned(
+                  right: 8,
+                  top: 8,
+                  child: Container(
+                    padding: const EdgeInsets.all(3),
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.error,
+                    ),
+                    child: Text(
+                      '$unread',
+                      style: const TextStyle(color: Colors.white, fontSize: 9),
+                    ),
+                  ),
+                ),
+            ],
           ),
         ],
       ),

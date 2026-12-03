@@ -17,6 +17,7 @@ const express = require('express');
 const cors = require('cors');
 const http = require('http');
 const { Server } = require('socket.io');
+const jwt = require('jsonwebtoken');
 
 const authRoutes = require('./routes/auth.routes');
 const orderRoutes = require('./routes/order.routes');
@@ -41,6 +42,24 @@ app.use(express.json({
 
 // Socket.io rooms: canteen:<id> — owner screens + that canteen's live orders (wired up Day 8)
 app.set('io', io);
+
+// Students join their own room so owner status changes reach tracking screens.
+// An invalid/missing token simply gets no rooms (no data leak).
+io.on('connection', (socket) => {
+  try {
+    const token = socket.handshake.query.token;
+    const payload = jwt.verify(String(token || ''), process.env.JWT_SECRET);
+    socket.join(`user:${payload.sub}`);
+    socket.on('join', (rooms) => {
+      if (!Array.isArray(rooms)) return;
+      for (const room of rooms) {
+        if (typeof room === 'string' && room.startsWith('order:')) socket.join(room);
+      }
+    });
+  } catch {
+    // Unauthenticated socket — no rooms joined.
+  }
+});
 
 app.get('/health', (req, res) => res.json({ ok: true, ts: Date.now() }));
 

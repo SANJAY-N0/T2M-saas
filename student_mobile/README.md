@@ -6,7 +6,7 @@ Express/Postgres/Socket.io backend as the PWA in `../frontend`.
 See `../docs/ARCHITECTURE.md` (one level above `canteen-saas`) for the full
 architecture, API contract, and roadmap.
 
-## Current status: Phase 4 — Cart, Checkout & Order Placement ✅
+## Current status: Phase 5 — Tracking, History & Notifications ✅
 
 Implemented:
 - Folder architecture (`core`, `features`, `shared`) with inward dependencies
@@ -24,19 +24,24 @@ Implemented:
 - Server-authoritative cart validation before checkout, duplicate-submit guard
 - Order creation via `POST /api/orders`, pickup token display, Cashfree payment
   launch + server-verified payment status
-- 58 unit/widget tests; `flutter analyze` clean
+- Live order tracking via Socket.io `user:<id>` room with server-poll fallback
+- Order history (Active / History), pickup token timeline, notifications inbox
+  with unread badge and deep links
+- 62 unit/widget tests; `flutter analyze` clean
 
 Backend additions on this branch (`src/routes/discovery.routes.js`):
 `GET /api/canteens`, `/api/canteens/:id`, `/api/categories`, `/api/foods`,
-`/api/foods/:id`, `POST /api/cart/validate`, with canteen open/closed computed
-from the server clock.
+`/api/foods/:id`, `POST /api/cart/validate`, `GET /api/orders/:id/status`,
+`GET /api/notifications`, `PATCH /api/notifications/:id/read`, plus a
+`notifications` table and Socket.io student rooms. Canteen open/closed is
+computed from the server clock. Run `npm run db:init` after pulling the schema.
 
 Honest placeholders: profile fields the backend does not expose yet render as
 `—`; edit/password actions report the missing endpoint; cart/favorite actions
 in food details are explicitly marked as later phases.
 
-Not implemented yet: live order tracking, notifications, favorites, ratings,
-reorder, digital receipt, etc.
+Not implemented yet: favorites, ratings, reorder, digital receipt, offline
+hardening, accessibility pass, integration tests.
 
 ## Run locally
 

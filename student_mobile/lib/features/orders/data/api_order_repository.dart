@@ -3,6 +3,7 @@ import '../../../core/network/api_endpoints.dart';
 import '../../cart/domain/cart_item.dart';
 import '../domain/order.dart';
 import '../domain/order_repository.dart';
+import '../domain/order_status_snapshot.dart';
 
 class ApiOrderRepository implements OrderRepository {
   const ApiOrderRepository(this._api);
@@ -38,5 +39,12 @@ class ApiOrderRepository implements OrderRepository {
         .whereType<Map<String, dynamic>>()
         .map(Order.fromJson)
         .toList(growable: false);
+  }
+
+  @override
+  Future<OrderStatusSnapshot> status(int id) async {
+    final Map<String, dynamic> json =
+        await _api.getJson(ApiEndpoints.orderStatus(id));
+    return OrderStatusSnapshot.fromJson(json);
   }
 }

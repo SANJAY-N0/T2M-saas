@@ -89,3 +89,17 @@ CREATE INDEX IF NOT EXISTS idx_payments_order     ON payments (order_id);
 ALTER TABLE menu_items ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAULT 'Main Course';
 ALTER TABLE menu_items ADD COLUMN IF NOT EXISTS is_veg BOOLEAN NOT NULL DEFAULT true;
 ALTER TABLE menu_items ADD COLUMN IF NOT EXISTS description TEXT NOT NULL DEFAULT '';
+
+-- Student notifications: written by the backend when an order status changes,
+-- never invented on the client. Read state stays server-authoritative.
+CREATE TABLE IF NOT EXISTS notifications (
+  id               BIGSERIAL PRIMARY KEY,
+  user_id          INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  type             TEXT NOT NULL,
+  title            TEXT NOT NULL,
+  body             TEXT NOT NULL,
+  is_read          BOOLEAN NOT NULL DEFAULT false,
+  related_order_id INT REFERENCES orders(id) ON DELETE CASCADE,
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications (user_id, created_at DESC);

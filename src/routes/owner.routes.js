@@ -3,6 +3,7 @@
 const express = require('express');
 const { query } = require('../db');
 const { authRequired, requireRole } = require('../auth');
+const { notifyStatusChange } = require('../notification-service');
 
 const router = express.Router();
 router.use(authRequired, requireRole('owner'));
@@ -144,7 +145,7 @@ router.patch('/orders/:id/status', async (req, res, next) => {
     if (!to) return res.status(400).json({ error: 'status required' });
 
     const { rows } = await query(
-      'SELECT id, status, canteen_id FROM orders WHERE id = $1 AND canteen_id = $2',
+      'SELECT id, status, canteen_id, user_id, token_no FROM orders WHERE id = $1 AND canteen_id = $2',
       [req.params.id, canteen.id]
     );
     const order = rows[0];
@@ -156,9 +157,14 @@ router.patch('/orders/:id/status', async (req, res, next) => {
       'UPDATE orders SET status = $1 WHERE id = $2 RETURNING id, token_no, status, payment_status',
       [to, order.id]
     );
-    // Realtime: tell the canteen room + the tracking screens
+    // Realtime: canteen room (owner queue) + the student's personal room.
     const io = req.app.get('io');
     io.to(`canteen:${canteen.id}`).emit('order:status', up[0]);
+    await notifyStatusChange(
+      io,
+      { ...order, payment_status: up[0].payment_status },
+      to,
+    );
     res.json({ order: up[0], next: NEXT[to] });
   } catch (err) { next(err); }
 });

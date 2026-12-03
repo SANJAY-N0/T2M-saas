@@ -207,4 +207,54 @@ router.post('/cart/validate', authRequired, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// GET /api/orders/:id/status — lightweight poll fallback when sockets drop.
+router.get('/orders/:id/status', authRequired, async (req, res, next) => {
+  try {
+    const { rows } = await query(
+      `SELECT id, token_no, status, payment_status FROM orders WHERE id = $1 AND user_id = $2`,
+      [Number(req.params.id), req.user.sub],
+    );
+    if (!rows[0]) return res.status(404).json({ error: 'order not found' });
+    const row = rows[0];
+    res.json({
+      orderId: row.id,
+      tokenNo: row.token_no,
+      status: row.status,
+      paymentStatus: row.payment_status,
+    });
+  } catch (err) { next(err); }
+});
+
+// GET /api/notifications — backend-authored inbox for the signed-in student.
+router.get('/notifications', authRequired, async (req, res, next) => {
+  try {
+    const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 100);
+    const { rows } = await query(
+      `SELECT id, type, title, body, is_read, related_order_id, created_at
+         FROM notifications WHERE user_id = $1
+        ORDER BY created_at DESC LIMIT $2`,
+      [req.user.sub, limit],
+    );
+    const { rows: count } = await query(
+      'SELECT COUNT(*)::int AS unread FROM notifications WHERE user_id = $1 AND is_read = false',
+      [req.user.sub],
+    );
+    res.json({ notifications: rows, unreadCount: count[0].unread });
+  } catch (err) { next(err); }
+});
+
+// PATCH /api/notifications/:id/read — only the owner may mark a notification read.
+router.patch('/notifications/:id/read', authRequired, async (req, res, next) => {
+  try {
+    const { rows } = await query(
+      `UPDATE notifications SET is_read = true
+        WHERE id = $1 AND user_id = $2
+        RETURNING id, type, title, body, is_read, related_order_id, created_at`,
+      [Number(req.params.id), req.user.sub],
+    );
+    if (!rows[0]) return res.status(404).json({ error: 'notification not found' });
+    res.json({ notification: rows[0] });
+  } catch (err) { next(err); }
+});
+
 module.exports = router;
