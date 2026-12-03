@@ -6,8 +6,11 @@ import '../../../core/error/app_exception.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/app_snackbar.dart';
 import '../../../shared/widgets/canteen_card.dart';
+import '../../../shared/widgets/confirmation_dialog.dart';
 import '../../../shared/widgets/error_state.dart';
 import '../../../shared/widgets/loading_state.dart';
+import '../../cart/application/cart_controller.dart';
+import '../../cart/domain/cart.dart';
 import '../application/canteen_controller.dart';
 import '../domain/canteen.dart';
 
@@ -45,6 +48,18 @@ class CanteenSelectionScreen extends ConsumerWidget {
                 canteen: canteen,
                 selected: canteen.id == selectedId,
                 onTap: () async {
+                  final Cart cart = ref.read(cartProvider).value ?? Cart.empty;
+                  if (cart.items.isNotEmpty && cart.canteenId != canteen.id) {
+                    final bool? confirmed = await showConfirmationDialog(
+                      context: context,
+                      title: 'Switch canteen?',
+                      message: 'Your cart belongs to another canteen and will be cleared.',
+                      confirmLabel: 'Switch',
+                      isDestructive: true,
+                    );
+                    if (confirmed != true || !context.mounted) return;
+                    await ref.read(cartProvider.notifier).clear();
+                  }
                   await ref
                       .read(selectedCanteenIdProvider.notifier)
                       .select(canteen.id);

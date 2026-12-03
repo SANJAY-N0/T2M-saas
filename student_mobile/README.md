@@ -6,7 +6,7 @@ Express/Postgres/Socket.io backend as the PWA in `../frontend`.
 See `../docs/ARCHITECTURE.md` (one level above `canteen-saas`) for the full
 architecture, API contract, and roadmap.
 
-## Current status: Phase 3 — Food Discovery ✅
+## Current status: Phase 4 — Cart, Checkout & Order Placement ✅
 
 Implemented:
 - Folder architecture (`core`, `features`, `shared`) with inward dependencies
@@ -20,17 +20,23 @@ Implemented:
   `/auth/me`, logout, profile view/edit, change password, theme settings
 - Food discovery: Home dashboard, canteen selection, today's menu, local
   category filtering, food details, debounced search
-- 48 unit/widget tests; `flutter analyze` clean
+- Cart with a strict one-canteen invariant, local persistence, conflict dialogs
+- Server-authoritative cart validation before checkout, duplicate-submit guard
+- Order creation via `POST /api/orders`, pickup token display, Cashfree payment
+  launch + server-verified payment status
+- 58 unit/widget tests; `flutter analyze` clean
 
 Backend additions on this branch (`src/routes/discovery.routes.js`):
 `GET /api/canteens`, `/api/canteens/:id`, `/api/categories`, `/api/foods`,
-`/api/foods/:id`, with canteen open/closed computed from the server clock.
+`/api/foods/:id`, `POST /api/cart/validate`, with canteen open/closed computed
+from the server clock.
 
 Honest placeholders: profile fields the backend does not expose yet render as
 `—`; edit/password actions report the missing endpoint; cart/favorite actions
 in food details are explicitly marked as later phases.
 
-Not implemented yet: cart, checkout, ordering, tracking, receipt, etc.
+Not implemented yet: live order tracking, notifications, favorites, ratings,
+reorder, digital receipt, etc.
 
 ## Run locally
 

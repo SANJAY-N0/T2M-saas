@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/error/app_exception.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/app_snackbar.dart';
+import '../../../shared/widgets/confirmation_dialog.dart';
+import '../../cart/application/cart_controller.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/availability_badge.dart';
@@ -49,27 +52,54 @@ class _FoodDetailsScreenState extends ConsumerState<FoodDetailsScreen> {
           message: error is AppException ? error.message : 'Please try again.',
           onRetry: () => ref.invalidate(foodDetailProvider(id)),
         ),
-        data: (FoodItem food) => _FoodBody(food: food, quantity: _quantity, onQuantityChanged: (int value) {
-          setState(() => _quantity = value);
-        }),
+        data: (FoodItem food) => _FoodBody(
+          food: food,
+          quantity: _quantity,
+          onQuantityChanged: (int value) => setState(() => _quantity = value),
+        ),
       ),
     );
   }
 }
 
-class _FoodBody extends StatelessWidget {
+class _FoodBody extends ConsumerWidget {
   const _FoodBody({
     required this.food,
     required this.quantity,
     required this.onQuantityChanged,
   });
 
+  Future<void> _addToCart(BuildContext context, WidgetRef ref) async {
+    final CartController controller = ref.read(cartProvider.notifier);
+    try {
+      await controller.add(food, qty: quantity);
+      if (context.mounted) {
+        AppSnackbar.show(context, '${food.name} added to cart');
+      }
+    } on CanteenConflictException catch (error) {
+      if (!context.mounted) return;
+      final bool? replace = await showConfirmationDialog(
+        context: context,
+        title: 'Cart belongs to another canteen',
+        message: '${error.message} Do you want to clear it and add this item?',
+        confirmLabel: 'Clear and add',
+      );
+      if (replace == true && context.mounted) {
+        await controller.clear();
+        await controller.add(food, qty: quantity);
+        if (context.mounted) AppSnackbar.show(context, '${food.name} added to cart');
+      }
+    } on AppException catch (error) {
+      if (context.mounted) AppSnackbar.show(context, error.message, isError: true);
+    }
+  }
+
   final FoodItem food;
   final int quantity;
   final ValueChanged<int> onQuantityChanged;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final String? url = food.imageUrl;
     final Widget hero = url == null || url.isEmpty
         ? Container(
@@ -183,11 +213,13 @@ class _FoodBody extends StatelessWidget {
                 PrimaryButton(
                   label: 'Add to Cart',
                   icon: Icons.add_shopping_cart,
-                  onPressed: null,
+                  onPressed: food.canOrder ? () => _addToCart(context, ref) : null,
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  'Cart and ordering arrive in Phase 4.',
+                  food.canOrder
+                      ? 'Price is confirmed again at checkout.'
+                      : 'This item cannot be ordered right now.',
                   style: Theme.of(context).textTheme.labelSmall,
                 ),
               ],

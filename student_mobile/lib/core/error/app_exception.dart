@@ -44,6 +44,14 @@ final class UnknownException extends AppException {
 
 /// Raised by repository methods whose backend endpoint is not deployed yet.
 /// The UI reports this honestly instead of faking a successful save.
+/// A cart may only contain items from one canteen.
+final class CanteenConflictException extends AppException {
+  const CanteenConflictException([
+    super.message = 'Your cart contains items from another canteen. '
+        'Clear it before adding items from this canteen.',
+  ]);
+}
+
 final class UnimplementedException extends AppException {
   const UnimplementedException([
     super.message = 'This feature is not available on the server yet.',

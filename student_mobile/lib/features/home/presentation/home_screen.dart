@@ -41,6 +41,11 @@ class HomeScreen extends ConsumerWidget {
         ),
         actions: <Widget>[
           IconButton(
+            icon: const Icon(Icons.shopping_cart_outlined),
+            tooltip: 'Cart',
+            onPressed: () => context.push(RoutePaths.cart),
+          ),
+          IconButton(
             icon: const Icon(Icons.notifications_none),
             tooltip: 'Notifications',
             onPressed: () => AppSnackbar.show(context, 'Notifications arrive in Phase 5'),

@@ -2,6 +2,7 @@
 // These are additive: they do not change any existing auth/order/payment route.
 const express = require('express');
 const { query } = require('../db');
+const { authRequired } = require('../auth');
 
 const router = express.Router();
 
@@ -145,6 +146,64 @@ router.get('/foods/:id', async (req, res, next) => {
     const { rows } = await query(`${FOOD_SELECT} WHERE id = $1`, [Number(req.params.id)]);
     if (!rows[0]) return res.status(404).json({ error: 'food not found' });
     res.json({ item: foodView(rows[0]) });
+  } catch (err) { next(err); }
+});
+
+// POST /api/cart/validate — server-authoritative re-check before checkout.
+// The app sends ids + quantities only; prices, availability and canteen come
+// from the database. A cart may never mix canteens.
+router.post('/cart/validate', authRequired, async (req, res, next) => {
+  try {
+    const items = (req.body && req.body.items) || [];
+    if (!Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ error: 'items required' });
+    }
+    for (const it of items) {
+      if (!Number.isInteger(it.menuItemId) || !Number.isInteger(it.qty) ||
+          it.qty < 1 || it.qty > 10) {
+        return res.status(400).json({ error: 'each item needs menuItemId (int) and qty (1-10)' });
+      }
+    }
+    const ids = [...new Set(items.map((i) => i.menuItemId))];
+    const { rows } = await query(
+      `SELECT id, canteen_id, name, price_paise, is_available, stock_qty
+         FROM menu_items WHERE id = ANY($1::int[])`,
+      [ids],
+    );
+    const problems = [];
+    if (rows.length !== ids.length) problems.push('One or more items no longer exist.');
+
+    const canteenIds = [...new Set(rows.map((r) => r.canteen_id))];
+    if (canteenIds.length > 1) problems.push('Cart items belong to different canteens.');
+    const canteenId = canteenIds[0] || null;
+
+    const validated = [];
+    let totalPaise = 0;
+    for (const it of items) {
+      const row = rows.find((r) => r.id === it.menuItemId);
+      if (!row) continue;
+      if (!row.is_available) {
+        problems.push(`${row.name} is unavailable.`);
+      } else if (Number(row.stock_qty) < it.qty) {
+        problems.push(`${row.name} has only ${row.stock_qty} left.`);
+      } else {
+        const lineTotal = row.price_paise * it.qty;
+        totalPaise += lineTotal;
+        validated.push({
+          menuItemId: row.id,
+          name: row.name,
+          qty: it.qty,
+          pricePaise: row.price_paise,
+          lineTotalPaise: lineTotal,
+          availability: Number(row.stock_qty) <= 10 ? 'low_stock' : 'available',
+        });
+      }
+    }
+
+    if (problems.length) {
+      return res.json({ valid: false, problems, canteenId, items: validated, totalPaise });
+    }
+    return res.json({ valid: true, problems: [], canteenId, items: validated, totalPaise });
   } catch (err) { next(err); }
 });
 

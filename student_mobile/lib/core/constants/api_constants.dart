@@ -14,4 +14,11 @@ abstract final class ApiConstants {
   static const Duration sendTimeout = Duration(seconds: 10);
 
   static const String tokenStorageKey = 'ttm_access_token';
+
+  /// Public Cashfree hosted-checkout base. No secrets here — the backend
+  /// creates the session and the payment is verified server-side only.
+  static const String cashfreeCheckoutBase = String.fromEnvironment(
+    'CASHFREE_CHECKOUT_URL',
+    defaultValue: 'https://sandbox.cashfree.com/pg/orders/sessions',
+  );
 }
