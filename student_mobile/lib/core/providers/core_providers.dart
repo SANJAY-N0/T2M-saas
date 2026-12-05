@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,6 +36,25 @@ final authEventBusProvider = Provider<AuthEventBus>((Ref ref) {
 
 final networkInfoProvider = Provider<NetworkInfo>((Ref ref) {
   return ConnectivityNetworkInfo(Connectivity());
+});
+
+/// Live connectivity for offline banners. Read-heavy screens keep showing
+/// cached provider data; ordering still validates against the server.
+final connectivityStreamProvider = StreamProvider<bool>((Ref ref) {
+  final StreamController<bool> controller = StreamController<bool>.broadcast();
+  final StreamSubscription<List<ConnectivityResult>> subscription =
+      Connectivity().onConnectivityChanged.listen(
+    (List<ConnectivityResult> results) {
+      if (!controller.isClosed) {
+        controller.add(results.any((ConnectivityResult r) => r != ConnectivityResult.none));
+      }
+    },
+  );
+  ref.onDispose(() {
+    subscription.cancel();
+    controller.close();
+  });
+  return controller.stream;
 });
 
 final dioProvider = Provider<Dio>((Ref ref) {

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../../core/error/app_exception.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -10,6 +9,7 @@ import '../../../shared/models/order_status.dart';
 import '../../../shared/widgets/error_state.dart';
 import '../../../shared/widgets/loading_state.dart';
 import '../../../shared/widgets/primary_button.dart';
+import '../../../shared/services/receipt_exporter.dart';
 import '../application/order_controller.dart';
 import '../domain/receipt.dart';
 
@@ -99,9 +99,7 @@ class _ReceiptBody extends StatelessWidget {
         PrimaryButton(
           label: 'Share receipt',
           icon: Icons.share,
-          onPressed: () => SharePlus.instance.share(
-                ShareParams(text: _asText(receipt), subject: 'TimeToMeal receipt'),
-              ),
+          onPressed: () => const ShareReceiptExporter().export(receipt),
         ),
         const SizedBox(height: AppSpacing.s),
         Text(
@@ -113,22 +111,6 @@ class _ReceiptBody extends StatelessWidget {
     );
   }
 
-  String _asText(Receipt r) {
-    final StringBuffer buffer = StringBuffer()
-      ..writeln('TimeToMeal')
-      ..writeln('Order ID: ${r.orderIdDisplay}')
-      ..writeln('Canteen: ${r.canteenName}')
-      ..writeln('Date: ${DateFormatter.dateTime(r.placedAt)}')
-      ..writeln('Items:');
-    for (final item in r.items) {
-      buffer.writeln('${item.name} x${item.qty}  ${MoneyFormatter.inr(item.lineTotalPaise)}');
-    }
-    buffer
-      ..writeln('Total: ${MoneyFormatter.inr(r.totalPaise)}')
-      ..writeln('Pickup Token: ${r.tokenNo.toString().padLeft(3, '0')}')
-      ..writeln('Status: ${r.status.label}');
-    return buffer.toString();
-  }
 }
 
 class _ReceiptRow extends StatelessWidget {

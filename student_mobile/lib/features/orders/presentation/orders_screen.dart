@@ -3,11 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/error/app_exception.dart';
+import '../../../core/providers/core_providers.dart';
 import '../../../core/router/route_paths.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_state.dart';
 import '../../../shared/widgets/loading_state.dart';
+import '../../../shared/widgets/offline_banner.dart';
 import '../../../shared/models/order_status.dart';
 import '../../../shared/widgets/order_card.dart';
 import '../application/order_controller.dart';
@@ -40,6 +42,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
       ),
       body: Column(
         children: <Widget>[
+          OfflineBanner(isOffline: ref.watch(connectivityStreamProvider).value ?? false),
           SizedBox(
             child: Row(
               children: <Widget>[

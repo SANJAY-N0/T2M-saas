@@ -2,16 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/providers/core_providers.dart';
 import '../../../core/router/route_paths.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../shared/widgets/app_snackbar.dart';
 import '../../../shared/widgets/category_chip.dart';
 import '../../../shared/widgets/canteen_card.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_state.dart';
 import '../../../shared/widgets/food_card.dart';
 import '../../../shared/widgets/loading_state.dart';
+import '../../../shared/widgets/offline_banner.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../canteen/application/canteen_controller.dart';
 import '../../canteen/domain/canteen.dart';
@@ -26,6 +27,7 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final String? name = ref.watch(authControllerProvider).userName;
     final int unread = ref.watch(unreadCountProvider);
+    final bool isOffline = ref.watch(connectivityStreamProvider).value ?? false;
     final int canteenId = ref.watch(selectedCanteenIdProvider);
     final AsyncValue<Canteen?> canteen = ref.watch(selectedCanteenProvider);
     final AsyncValue<List<FoodItem>> menu = ref.watch(menuProvider(canteenId));
@@ -75,8 +77,12 @@ class HomeScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.l),
+      body: Column(
+        children: <Widget>[
+          OfflineBanner(isOffline: isOffline),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(AppSpacing.l),
         children: <Widget>[
           _SectionHeader(
             title: 'Your canteen',
@@ -172,11 +178,14 @@ class HomeScreen extends ConsumerWidget {
               _QuickAction(
                 icon: Icons.replay,
                 label: 'Reorder',
-                onTap: () => AppSnackbar.show(context, 'Reorder arrives in Phase 6'),
+                onTap: () => context.go(RoutePaths.orders),
               ),
             ],
           ),
           const SizedBox(height: AppSpacing.xl),
+        ],
+            ),
+          ),
         ],
       ),
     );

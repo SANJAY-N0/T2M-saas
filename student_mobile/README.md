@@ -6,7 +6,7 @@ Express/Postgres/Socket.io backend as the PWA in `../frontend`.
 See `../docs/ARCHITECTURE.md` (one level above `canteen-saas`) for the full
 architecture, API contract, and roadmap.
 
-## Current status: Phase 6 — Differentiators ✅
+## Current status: Phase 7 — Production Hardening ✅
 
 Implemented:
 - Folder architecture (`core`, `features`, `shared`) with inward dependencies
@@ -30,6 +30,8 @@ Implemented:
 - Favorites (persistent), ratings for completed orders, reorder with
   availability/price-change reporting, digital receipt with sharing
 - Live food availability via Socket.io `food:availability` events
+- Offline banner on read-heavy screens, typed error/retry states throughout,
+  `ReceiptExporter` interface for future PDF export, integration smoke test
 - 66 unit/widget tests; `flutter analyze` clean
 
 Backend additions on this branch (`src/routes/discovery.routes.js`):
@@ -46,9 +48,9 @@ Honest placeholders: profile fields the backend does not expose yet render as
 `—`; edit/password actions report the missing endpoint; cart/favorite actions
 in food details are explicitly marked as later phases.
 
-Not implemented yet (Phase 7): offline hardening, full error/retry audit,
-accessibility pass, performance pass, integration tests, PDF receipt export,
-push notifications (FCM).
+Deferred beyond this build: PDF/file receipt export, push notifications (FCM),
+profile edit/change-password backend endpoints, certificate pinning, and
+multi-college tenant selection. All are architecturally prepared for.
 
 ## Run locally
 

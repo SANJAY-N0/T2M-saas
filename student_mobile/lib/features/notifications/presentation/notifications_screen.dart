@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/error/app_exception.dart';
+import '../../../core/providers/core_providers.dart';
 import '../../../core/router/route_paths.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_state.dart';
 import '../../../shared/widgets/loading_state.dart';
+import '../../../shared/widgets/offline_banner.dart';
 import '../application/notification_controller.dart';
 import '../domain/app_notification.dart';
 import '../domain/notification_repository.dart';
@@ -30,7 +32,11 @@ class NotificationsScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: page.when(
+      body: Column(
+        children: <Widget>[
+          OfflineBanner(isOffline: ref.watch(connectivityStreamProvider).value ?? false),
+          Expanded(
+            child: page.when(
         loading: () => const Padding(
           padding: EdgeInsets.all(16),
           child: LoadingState(items: 5, withImage: false),
@@ -73,6 +79,9 @@ class NotificationsScreen extends ConsumerWidget {
             },
           );
         },
+      ),
+          ),
+        ],
       ),
     );
   }

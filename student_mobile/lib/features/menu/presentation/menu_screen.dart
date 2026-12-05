@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/error/app_exception.dart';
+import '../../../core/providers/core_providers.dart';
 import '../../../core/router/route_paths.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/category_chip.dart';
@@ -10,6 +11,7 @@ import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_state.dart';
 import '../../../shared/widgets/food_card.dart';
 import '../../../shared/widgets/loading_state.dart';
+import '../../../shared/widgets/offline_banner.dart';
 import '../../canteen/application/canteen_controller.dart';
 import '../application/menu_controller.dart';
 import '../domain/food_item.dart';
@@ -34,7 +36,11 @@ class MenuScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: menu.when(
+      body: Column(
+        children: <Widget>[
+          OfflineBanner(isOffline: ref.watch(connectivityStreamProvider).value ?? false),
+          Expanded(
+            child: menu.when(
         loading: () => const Padding(
           padding: EdgeInsets.all(AppSpacing.l),
           child: LoadingState(items: 6),
@@ -101,6 +107,9 @@ class MenuScreen extends ConsumerWidget {
             ],
           );
         },
+      ),
+          ),
+        ],
       ),
     );
   }
