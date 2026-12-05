@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/error/app_exception.dart';
+import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/app_snackbar.dart';
 import '../../../shared/widgets/canteen_card.dart';
@@ -63,6 +64,7 @@ class CanteenSelectionScreen extends ConsumerWidget {
                   await ref
                       .read(selectedCanteenIdProvider.notifier)
                       .select(canteen.id);
+                  ref.read(realtimeServiceProvider).joinRoom('canteen:${canteen.id}');
                   if (context.mounted) {
                     AppSnackbar.show(context, '${canteen.name} selected');
                     context.pop();

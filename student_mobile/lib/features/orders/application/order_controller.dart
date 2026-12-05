@@ -5,7 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/realtime_service.dart';
 import '../../../core/providers/core_providers.dart';
 import '../data/api_order_repository.dart';
+import '../data/api_receipt_repository.dart';
 import '../domain/order.dart';
+import '../domain/receipt.dart';
+import '../domain/receipt_repository.dart';
 import '../domain/order_repository.dart';
 import '../domain/order_status_snapshot.dart';
 
@@ -15,6 +18,14 @@ final orderRepositoryProvider = Provider<OrderRepository>((Ref ref) {
 
 final ordersProvider = FutureProvider<List<Order>>((Ref ref) async {
   return ref.read(orderRepositoryProvider).myOrders();
+});
+
+final receiptRepositoryProvider = Provider<ReceiptRepository>((Ref ref) {
+  return ApiReceiptRepository(ref.read(apiClientProvider));
+});
+
+final receiptProvider = FutureProvider.family<Receipt, int>((Ref ref, int id) {
+  return ref.read(receiptRepositoryProvider).getReceipt(id);
 });
 
 final orderProvider = FutureProvider.family<Order, int>((Ref ref, int id) async {

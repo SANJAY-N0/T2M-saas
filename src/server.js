@@ -53,7 +53,12 @@ io.on('connection', (socket) => {
     socket.on('join', (rooms) => {
       if (!Array.isArray(rooms)) return;
       for (const room of rooms) {
-        if (typeof room === 'string' && room.startsWith('order:')) socket.join(room);
+        if (typeof room !== 'string') continue;
+        if (room.startsWith(`user:${payload.sub}`) || room.startsWith('order:')) {
+          socket.join(room);
+        } else if (/^canteen:\d+$/.test(room)) {
+          socket.join(room);
+        }
       }
     });
   } catch {

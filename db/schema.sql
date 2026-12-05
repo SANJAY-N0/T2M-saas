@@ -103,3 +103,26 @@ CREATE TABLE IF NOT EXISTS notifications (
   created_at       TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications (user_id, created_at DESC);
+
+-- Persistent favorites for the authenticated student.
+CREATE TABLE IF NOT EXISTS favorites (
+  user_id      INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  menu_item_id INT NOT NULL REFERENCES menu_items(id) ON DELETE CASCADE,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, menu_item_id)
+);
+
+-- One rating per completed order, written only by the backend.
+CREATE TABLE IF NOT EXISTS ratings (
+  id           BIGSERIAL PRIMARY KEY,
+  order_id     INT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  user_id      INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  menu_item_id INT REFERENCES menu_items(id) ON DELETE SET NULL,
+  stars        INT NOT NULL CHECK (stars BETWEEN 1 AND 5),
+  review       TEXT,
+  taste        INT CHECK (taste BETWEEN 1 AND 5),
+  quality      INT CHECK (quality BETWEEN 1 AND 5),
+  value        INT CHECK (value BETWEEN 1 AND 5),
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (order_id, user_id)
+);

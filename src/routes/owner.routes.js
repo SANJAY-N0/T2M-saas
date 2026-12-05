@@ -94,6 +94,15 @@ router.put('/menu/:itemId', async (req, res, next) => {
         WHERE id = $${vals.length} RETURNING *`,
       vals
     );
+    // Students watching this canteen see availability changes live.
+    const io = req.app.get('io');
+    io.to(`canteen:${canteen.id}`).emit('food:availability', {
+      foodId: rows[0].id,
+      canteenId: canteen.id,
+      isAvailable: rows[0].is_available,
+      stockQty: rows[0].stock_qty,
+      pricePaise: rows[0].price_paise,
+    });
     res.json({ item: rows[0] });
   } catch (err) { next(err); }
 });

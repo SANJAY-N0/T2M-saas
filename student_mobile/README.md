@@ -6,7 +6,7 @@ Express/Postgres/Socket.io backend as the PWA in `../frontend`.
 See `../docs/ARCHITECTURE.md` (one level above `canteen-saas`) for the full
 architecture, API contract, and roadmap.
 
-## Current status: Phase 5 — Tracking, History & Notifications ✅
+## Current status: Phase 6 — Differentiators ✅
 
 Implemented:
 - Folder architecture (`core`, `features`, `shared`) with inward dependencies
@@ -27,21 +27,28 @@ Implemented:
 - Live order tracking via Socket.io `user:<id>` room with server-poll fallback
 - Order history (Active / History), pickup token timeline, notifications inbox
   with unread badge and deep links
-- 62 unit/widget tests; `flutter analyze` clean
+- Favorites (persistent), ratings for completed orders, reorder with
+  availability/price-change reporting, digital receipt with sharing
+- Live food availability via Socket.io `food:availability` events
+- 66 unit/widget tests; `flutter analyze` clean
 
 Backend additions on this branch (`src/routes/discovery.routes.js`):
 `GET /api/canteens`, `/api/canteens/:id`, `/api/categories`, `/api/foods`,
 `/api/foods/:id`, `POST /api/cart/validate`, `GET /api/orders/:id/status`,
-`GET /api/notifications`, `PATCH /api/notifications/:id/read`, plus a
-`notifications` table and Socket.io student rooms. Canteen open/closed is
-computed from the server clock. Run `npm run db:init` after pulling the schema.
+`GET /api/notifications`, `PATCH /api/notifications/:id/read`, favorites CRUD,
+`GET/POST /api/orders/:id/rating`, `GET /api/orders/:id/receipt`, plus
+`notifications`, `favorites` and `ratings` tables and Socket.io student/canteen
+rooms. Canteen open/closed and the ordering window are enforced from the server
+clock (order creation is rejected outside hours). Run `npm run db:init` after
+pulling the schema.
 
 Honest placeholders: profile fields the backend does not expose yet render as
 `—`; edit/password actions report the missing endpoint; cart/favorite actions
 in food details are explicitly marked as later phases.
 
-Not implemented yet: favorites, ratings, reorder, digital receipt, offline
-hardening, accessibility pass, integration tests.
+Not implemented yet (Phase 7): offline hardening, full error/retry audit,
+accessibility pass, performance pass, integration tests, PDF receipt export,
+push notifications (FCM).
 
 ## Run locally
 

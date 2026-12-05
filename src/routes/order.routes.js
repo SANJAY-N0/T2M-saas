@@ -5,6 +5,7 @@ const express = require('express');
 const crypto = require('crypto');
 const { query } = require('../db');
 const { authRequired } = require('../auth');
+const { collegeClock, isWithinHours } = require('../canteen-hours');
 
 const router = express.Router();
 
@@ -41,6 +42,19 @@ router.post('/', authRequired, async (req, res, next) => {
     }
     const canteenId = menuRows[0].canteen_id;
 
+    // Ordering window is enforced server-side with the college clock.
+    const { rows: canteenRows } = await query(
+      'SELECT opens_at, closes_at, is_active FROM canteens WHERE id = $1',
+      [canteenId],
+    );
+    const canteen = canteenRows[0];
+    if (!canteen || !canteen.is_active) {
+      return res.status(409).json({ error: 'this canteen is not active' });
+    }
+    if (!isWithinHours(collegeClock(), canteen.opens_at, canteen.closes_at)) {
+      return res.status(409).json({ error: 'this canteen is closed for ordering' });
+    }
+
     // Daily token: max existing + 1. The unique index (canteen_id, order_day,
     // token_no) makes races impossible; retry once on a tie.
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -55,7 +69,8 @@ router.post('/', authRequired, async (req, res, next) => {
         const { rows: o } = await query(
           `INSERT INTO orders (canteen_id, user_id, token_no, total_paise, qr_code)
            VALUES ($1, $2, $3, $4, $5)
-           RETURNING id, token_no, total_paise, payment_status, status`,
+           RETURNING id, canteen_id, user_id, token_no, total_paise,
+                    payment_status, status, placed_at, qr_code`,
           [canteenId, req.user.sub, tokenNo, total, qr]
         );
         const order = o[0];
@@ -82,7 +97,7 @@ router.post('/', authRequired, async (req, res, next) => {
 router.get('/', authRequired, async (req, res, next) => {
   try {
     const { rows } = await query(
-      `SELECT id, token_no, total_paise, status, payment_status, placed_at
+      `SELECT id, canteen_id, token_no, total_paise, status, payment_status, placed_at
          FROM orders WHERE user_id = $1 ORDER BY placed_at DESC LIMIT 50`,
       [req.user.sub]
     );

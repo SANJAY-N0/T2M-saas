@@ -31,7 +31,8 @@ abstract final class ApiEndpoints {
   static String order(int id) => '/orders/$id';
   static String orderStatus(int id) => '/orders/$id/status'; // TODO(gap)
   static String cancelOrder(int id) => '/orders/$id/cancel'; // TODO(gap)
-  static String orderRating(int id) => '/orders/$id/rating'; // TODO(gap)
+  static String orderRating(int id) => '/orders/$id/rating';
+  static String orderReceipt(int id) => '/orders/$id/receipt';
   static const String createPayment = '/payments/create';
   static String paymentStatus(int id) => '/payments/status/$id';
 

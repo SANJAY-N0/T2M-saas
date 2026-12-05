@@ -3,32 +3,12 @@
 const express = require('express');
 const { query } = require('../db');
 const { authRequired } = require('../auth');
+const { collegeClock, isWithinHours } = require('../canteen-hours');
 
 const router = express.Router();
 
-// Canteen hours are stored in local wall-clock TIME. Use the college clock,
-// never the phone's clock, to decide open/closed and ordering availability.
-function collegeClock() {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: process.env.COLLEGE_TIMEZONE || 'Asia/Kolkata',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(new Date());
-  const hour = parts.find((p) => p.type === 'hour').value;
-  const minute = parts.find((p) => p.type === 'minute').value;
-  return `${hour}:${minute}`;
-}
-
-function between(now, opens, closes) {
-  const start = String(opens).slice(0, 5);
-  const end = String(closes).slice(0, 5);
-  if (start <= end) return now >= start && now < end; // same-day hours
-  return now >= start || now < end; // crosses midnight
-}
-
 function canteenView(row, now) {
-  const isOpen = between(now, row.opens_at, row.closes_at);
+  const isOpen = isWithinHours(now, row.opens_at, row.closes_at);
   return {
     id: row.id,
     campus_id: row.campus_id,
@@ -254,6 +234,135 @@ router.patch('/notifications/:id/read', authRequired, async (req, res, next) => 
     );
     if (!rows[0]) return res.status(404).json({ error: 'notification not found' });
     res.json({ notification: rows[0] });
+  } catch (err) { next(err); }
+});
+
+// GET /api/favorites — persistent favorites of the signed-in student.
+router.get('/favorites', authRequired, async (req, res, next) => {
+  try {
+    const { rows } = await query(
+      `SELECT m.id AS food_id, m.name, m.price_paise, m.category, m.is_veg,
+              m.image_url, m.is_available, m.stock_qty, f.created_at
+         FROM favorites f JOIN menu_items m ON m.id = f.menu_item_id
+        WHERE f.user_id = $1 ORDER BY f.created_at DESC`,
+      [req.user.sub],
+    );
+    res.json({ favorites: rows });
+  } catch (err) { next(err); }
+});
+
+// POST /api/favorites/:foodId
+router.post('/favorites/:foodId', authRequired, async (req, res, next) => {
+  try {
+    const foodId = Number(req.params.foodId);
+    const { rows: item } = await query('SELECT id FROM menu_items WHERE id = $1', [foodId]);
+    if (!item[0]) return res.status(404).json({ error: 'food not found' });
+    await query(
+      `INSERT INTO favorites (user_id, menu_item_id) VALUES ($1, $2)
+       ON CONFLICT (user_id, menu_item_id) DO NOTHING`,
+      [req.user.sub, foodId],
+    );
+    res.status(201).json({ foodId });
+  } catch (err) { next(err); }
+});
+
+// DELETE /api/favorites/:foodId
+router.delete('/favorites/:foodId', authRequired, async (req, res, next) => {
+  try {
+    await query('DELETE FROM favorites WHERE user_id = $1 AND menu_item_id = $2', [
+      req.user.sub,
+      Number(req.params.foodId),
+    ]);
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+
+async function loadRatedOrder(orderId, userId) {
+  const { rows } = await query(
+    `SELECT id, user_id, canteen_id, status, token_no, total_paise
+       FROM orders WHERE id = $1`,
+    [orderId],
+  );
+  const order = rows[0];
+  if (!order) return { error: 'order not found', status: 404 };
+  if (order.user_id !== userId) return { error: 'forbidden', status: 403 };
+  if (order.status !== 'COMPLETED') {
+    return { error: 'only completed orders can be rated', status: 409 };
+  }
+  return { order };
+}
+
+// POST /api/orders/:id/rating — one rating per order; duplicates rejected.
+router.post('/orders/:id/rating', authRequired, async (req, res, next) => {
+  try {
+    const check = await loadRatedOrder(Number(req.params.id), req.user.sub);
+    if (check.error) return res.status(check.status).json({ error: check.error });
+    const { stars, review, taste, quality, value } = req.body || {};
+    if (!Number.isInteger(stars) || stars < 1 || stars > 5) {
+      return res.status(400).json({ error: 'stars must be an integer 1-5' });
+    }
+    const { rows } = await query(
+      `INSERT INTO ratings (order_id, user_id, stars, review, taste, quality, value)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       ON CONFLICT (order_id, user_id) DO NOTHING
+       RETURNING id, order_id, stars, review, taste, quality, value, created_at`,
+      [
+        check.order.id, req.user.sub, stars,
+        typeof review === 'string' ? review.slice(0, 1000) : null,
+        taste ?? null, quality ?? null, value ?? null,
+      ],
+    );
+    if (!rows[0]) return res.status(409).json({ error: 'order already rated' });
+    res.status(201).json({ rating: rows[0] });
+  } catch (err) { next(err); }
+});
+
+// GET /api/orders/:id/rating
+router.get('/orders/:id/rating', authRequired, async (req, res, next) => {
+  try {
+    const { rows } = await query(
+      'SELECT id, order_id, stars, review, taste, quality, value FROM ratings WHERE order_id = $1 AND user_id = $2',
+      [Number(req.params.id), req.user.sub],
+    );
+    res.json({ rating: rows[0] || null });
+  } catch (err) { next(err); }
+});
+
+// GET /api/orders/:id/receipt — derived from authoritative order data.
+router.get('/orders/:id/receipt', authRequired, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const { rows: orders } = await query(
+      `SELECT o.id, o.user_id, o.token_no, o.total_paise, o.status, o.payment_status, o.placed_at,
+              o.canteen_id, c.name AS canteen_name, u.name AS student_name
+         FROM orders o
+         JOIN canteens c ON c.id = o.canteen_id
+         JOIN users u ON u.id = o.user_id
+        WHERE o.id = $1`,
+      [id],
+    );
+    const order = orders[0];
+    if (!order) return res.status(404).json({ error: 'order not found' });
+    if (order.user_id !== req.user.sub) return res.status(403).json({ error: 'forbidden' });
+    const { rows: items } = await query(
+      `SELECT oi.menu_item_id, oi.qty, oi.price_paise_snapshot, m.name
+         FROM order_items oi JOIN menu_items m ON m.id = oi.menu_item_id
+        WHERE oi.order_id = $1 ORDER BY oi.id`,
+      [id],
+    );
+    res.json({
+      receipt: {
+        orderId: order.id,
+        canteenName: order.canteen_name,
+        studentName: order.student_name,
+        placedAt: order.placed_at,
+        tokenNo: order.token_no,
+        status: order.status,
+        paymentStatus: order.payment_status,
+        items,
+        totalPaise: order.total_paise,
+      },
+    });
   } catch (err) { next(err); }
 });
 

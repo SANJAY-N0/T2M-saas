@@ -18,6 +18,8 @@ import '../../features/menu/presentation/search_screen.dart';
 import '../../features/notifications/presentation/notifications_screen.dart';
 import '../../features/orders/presentation/order_confirmation_screen.dart';
 import '../../features/orders/presentation/order_tracking_screen.dart';
+import '../../features/orders/presentation/receipt_screen.dart';
+import '../../features/ratings/presentation/rating_screen.dart';
 import '../../features/orders/presentation/orders_screen.dart';
 import '../../features/profile/presentation/change_password_screen.dart';
 import '../../features/profile/presentation/edit_profile_screen.dart';
@@ -96,6 +98,18 @@ final appRouterProvider = Provider<GoRouter>((Ref ref) {
                   GoRoute(
                     path: ':id/track',
                     builder: (_, GoRouterState state) => OrderTrackingScreen(
+                      orderId: state.pathParameters['id'] ?? '',
+                    ),
+                  ),
+                  GoRoute(
+                    path: ':id/rate',
+                    builder: (_, GoRouterState state) => RatingScreen(
+                      orderId: state.pathParameters['id'] ?? '',
+                    ),
+                  ),
+                  GoRoute(
+                    path: ':id/receipt',
+                    builder: (_, GoRouterState state) => ReceiptScreen(
                       orderId: state.pathParameters['id'] ?? '',
                     ),
                   ),

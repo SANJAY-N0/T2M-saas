@@ -7,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_snackbar.dart';
 import '../../../shared/widgets/confirmation_dialog.dart';
 import '../../cart/application/cart_controller.dart';
+import '../../favorites/application/favorite_controller.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/availability_badge.dart';
@@ -41,7 +42,26 @@ class _FoodDetailsScreenState extends ConsumerState<FoodDetailsScreen> {
 
     final AsyncValue<FoodItem> detail = ref.watch(foodDetailProvider(id));
     return Scaffold(
-      appBar: AppBar(title: const Text('Food details')),
+      appBar: AppBar(
+        title: const Text('Food details'),
+        actions: <Widget>[
+          Consumer(
+            builder: (BuildContext context, WidgetRef ref, Widget? child) {
+              final bool isFavorite = ref.watch(isFavoriteProvider(id));
+              return IconButton(
+                icon: Icon(
+                  isFavorite ? Icons.favorite : Icons.favorite_border,
+                  color: isFavorite ? Colors.redAccent : null,
+                ),
+                tooltip: isFavorite ? 'Remove from favorites' : 'Add to favorites',
+                onPressed: () => ref
+                    .read(favoritesProvider.notifier)
+                    .toggle(id, isFavorite: !isFavorite),
+              );
+            },
+          ),
+        ],
+      ),
       body: detail.when(
         loading: () => const Padding(
           padding: EdgeInsets.all(AppSpacing.l),
